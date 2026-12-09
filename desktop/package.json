@@ -1,0 +1,99 @@
+{
+  "name": "label-desk",
+  "productName": "Label Desk",
+  "version": "1.1.0",
+  "description": "Prints PDFs, shipping labels and address labels to Bluetooth label printers, straight from your computer.",
+  "author": "Label Desk contributors",
+  "license": "Apache-2.0",
+  "private": true,
+  "main": "main.js",
+  "devDependencies": {
+    "@electron/fuses": "1.8.0",
+    "@electron/packager": "18.4.4",
+    "electron": "43.8.3",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.65.2",
+    "resedit": "3.1.1"
+  },
+  "build": {
+    "appId": "io.github.neel28sarkar.labeldesk",
+    "productName": "Label Desk",
+    "copyright": "Copyright 2026 Label Desk contributors. Apache License 2.0",
+    "directories": {
+      "app": "stage",
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "**/*",
+      "!**/prebuilds/darwin-*/**"
+    ],
+    "asar": true,
+    "afterPack": "./afterPack.js",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "ia32",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Label Desk",
+      "uninstallDisplayName": "Label Desk",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "Label-Desk-Setup-${version}.exe"
+    },
+    "electronLanguages": [
+      "en-US",
+      "en-GB"
+    ],
+    "compression": "maximum",
+    "publish": null,
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "npmRebuild": false,
+    "nodeGypRebuild": false,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "Office",
+      "icon": "build/icon.png",
+      "artifactName": "Label-Desk-${version}-linux-${arch}.AppImage"
+    }
+  },
+  "dependencies": {
+    "@stoprocent/noble": "2.8.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/neel28sarkar/Label-Desk.git"
+  }
+}

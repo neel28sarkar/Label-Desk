@@ -1,0 +1,50 @@
+# Checks every push and pull request: builds the web app and runs the automated checks with a simulated printer.
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install checking tools
+        run: |
+          pip install playwright==1.63.0 openpyxl pillow
+          python -m playwright install --with-deps chromium
+      - name: Build the web app
+        run: python build.py
+      - name: Checks
+        run: |
+          python tests/test_app.py
+          python tests/test_addresses.py
+          python tests/test_settings.py
+          python tests/test_shared.py
+  desktop:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Build
+        run: |
+          pip install openpyxl
+          sudo apt-get update && sudo apt-get install -y xvfb
+          python build.py
+          cd desktop && npm ci --ignore-scripts && node node_modules/electron/install.js && python stage.py
+      - name: Checks
+        working-directory: desktop/test
+        run: |
+          xvfb-run -a node native.test.js
+          xvfb-run -a node test.js
+          xvfb-run -a node shared.test.js
+          xvfb-run -a node lan.test.js

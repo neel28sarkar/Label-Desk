@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Minimal stand-in for Apple's `lipo`, enough for @electron/universal on Linux:
+    lipo <in1> <in2> [...] -create -output <out>
+Joins thin (or fat) 64-bit Mach-O files into one universal ("fat") file, the same layout Apple's lipo writes:
+fat header + one fat_arch per slice, slices page-aligned (x86_64: 4 KiB, arm64: 16 KiB)."""
+import os, struct, sys
+
+FAT_MAGIC, MH_MAGIC_64, MH_CIGAM_64 = 0xCAFEBABE, 0xFEEDFACF, 0xCFFAEDFE
+ALIGN = {0x01000007: 12, 0x0100000C: 14}          # x86_64, arm64 (as powers of two)
+
+def slices(path):
+    data = open(path, "rb").read()
+    if struct.unpack(">I", data[:4])[0] == FAT_MAGIC:
+        n = struct.unpack(">I", data[4:8])[0]
+        for i in range(n):
+            ct, st, off, size, al = struct.unpack(">5I", data[8 + 20 * i: 28 + 20 * i])
+            yield ct, st, data[off:off + size], al
+        return
+    if struct.unpack("<I", data[:4])[0] != MH_MAGIC_64:
+        sys.exit(f"lipo: {path} is not a 64-bit Mach-O file")
+    ct, st = struct.unpack("<Ii", data[4:12])
+    yield ct, st & 0xFFFFFFFF, data, ALIGN.get(ct, 14)
+
+def main(argv):
+    if "-create" not in argv or "-output" not in argv:
+        sys.exit("lipo (Label Desk build helper): only '-create ... -output <file>' is supported")
+    out = argv[argv.index("-output") + 1]
+    inputs = [a for i, a in enumerate(argv) if not a.startswith("-") and (i == 0 or argv[i - 1] != "-output")]
+    parts, seen = [], set()
+    for p in inputs:
+        for ct, st, blob, al in slices(p):
+            if ct in seen:
+                sys.exit(f"lipo: {p} and another input both contain cputype {ct:#x}")
+            seen.add(ct); parts.append((ct, st, blob, al))
+    parts.sort(key=lambda s: s[3])                  # Apple's lipo puts the smaller alignment first (x86_64, then arm64)
+    header = struct.pack(">2I", FAT_MAGIC, len(parts))
+    offset, table, body = 8 + 20 * len(parts), b"", b""
+    layout = []
+    for ct, st, blob, al in parts:
+        offset = (offset + (1 << al) - 1) // (1 << al) * (1 << al)
+        layout.append((ct, st, offset, len(blob), al, blob)); offset += len(blob)
+    table = b"".join(struct.pack(">5I", ct, st, off, size, al) for ct, st, off, size, al, _ in layout)
+    buf = bytearray(header + table)
+    for ct, st, off, size, al, blob in layout:
+        buf.extend(b"\0" * (off - len(buf))); buf.extend(blob)
+    mode = os.stat(inputs[0]).st_mode & 0o777
+    tmp = out + ".lipo-tmp"
+    with open(tmp, "wb") as f: f.write(buf)
+    os.chmod(tmp, mode); os.replace(tmp, out)
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

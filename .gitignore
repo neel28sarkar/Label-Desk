@@ -1,0 +1,31 @@
+# build output
+web/
+desktop/stage/
+desktop/dist/
+desktop/dist-mac/
+desktop/dmg-stage/
+node_modules/
+tests/output/
+__pycache__/
+*.pyc
+
+# signing keys and passwords: never commit these
+*.jks
+*.jks.password
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+.env*
+
+# personal data: address books, sender details and Wi-Fi keys made by the app
+*Label Desk Address Book*.json
+*Label Desk Wi-Fi key*.txt
+
+# installers
+*.dmg
+*.exe
+*.apk
+*.AppImage
+.DS_Store

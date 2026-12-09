@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Choose your printer</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<style>
+:root{--bg:#ffffff;--raised:#f5f6f9;--ink:#15171c;--muted:#596170;--line:#d2d7df;--accent:#2343c2;--accent-ink:#fff;--accent-soft:#e2e7fb;color-scheme:light}
+@media (prefers-color-scheme: dark){:root{--bg:#191c21;--raised:#20242a;--ink:#e6e8ed;--muted:#9aa2af;--line:#2e333b;--accent:#8fa6ff;--accent-ink:#0d1330;--accent-soft:#232b4a;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;padding:18px 18px 16px;gap:12px;user-select:none}
+h1{margin:0;font:700 19px/1.2 "Archivo","Arial Narrow",system-ui,sans-serif;font-stretch:85%}
+p{margin:0;color:var(--muted);font-size:12.5px}
+.status{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.status i{width:8px;height:8px;border-radius:50%;background:#e2a33b;animation:b 1s infinite}
+@keyframes b{50%{opacity:.25}}
+ul{list-style:none;margin:0;padding:4px;flex:1;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--raised)}
+li button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:9px 11px;border-radius:6px;cursor:pointer}
+li button:hover,li button:focus-visible{background:var(--accent-soft);outline:none}
+li b{font-weight:600}
+li span{font:11.5px "IBM Plex Mono",ui-monospace,monospace;color:var(--muted)}
+li em{font-style:normal;font-size:11px;font-weight:600;color:var(--accent)}
+.empty{padding:16px 11px;color:var(--muted)}
+.row{display:flex;justify-content:flex-end;gap:8px}
+.btn{border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:6px;padding:8px 14px;font:inherit;font-weight:500;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Choose your printer</h1>
+<p>Switch the printer on and close Label Expert on any phone. Label Desk remembers the printer you pick and reconnects to it by itself from then on.</p>
+<div class="status"><i></i><span id="st">Searching for Bluetooth devices…</span></div>
+<ul id="list"><li class="empty">Nothing found yet.</li></ul>
+<div class="row"><button id="cancel" class="btn" type="button">Cancel</button></div>
+<script>
+const N = window.labelDeskChooser, list = document.getElementById('list');
+document.getElementById('cancel').addEventListener('click', () => N.cancel());
+document.addEventListener('keydown', e => { if (e.key === 'Escape') N.cancel(); });
+// Named devices first; ones whose names look like a label printer first of all.
+const score = d => (d.last ? 4 : 0) + (d.name ? 2 : 0) + (/print|label|helett|rapid|neo|tspl|xp-|hprt|tsc|zebra|^[a-z]{1,4}[- ]?\d/i.test(d.name) ? 1 : 0);
+N.onDevices(devs => {
+  devs.sort((a, b) => score(b) - score(a) || (a.name || '~').localeCompare(b.name || '~'));
+  document.getElementById('st').textContent = devs.length + ' device' + (devs.length === 1 ? '' : 's') + ' found · still searching…';
+  list.replaceChildren(...devs.map(d => {
+    const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+    const name = document.createElement('b'); name.textContent = d.name || 'Unnamed device';
+    const id = document.createElement('span'); id.textContent = d.id;
+    b.append(name, id);
+    if (d.last) { const tag = document.createElement('em'); tag.textContent = 'Used last time'; b.append(tag); }
+    b.addEventListener('click', () => N.choose(d.id));
+    li.append(b); return li;
+  }));
+});
+</script>
+</body>
+</html>

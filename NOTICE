@@ -1,0 +1,14 @@
+Label Desk
+Copyright 2026 Label Desk contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes third-party software and fonts, each under its own licence (see vendor/licenses/ and vendor/fonts/):
+  PDF.js 3.11.174, Mozilla Foundation, Apache License 2.0
+  JsBarcode 3.11.6, Johan Lindell, MIT License
+  qrcode-generator 1.4.4, Kazuhiko Arase, MIT License
+  Archivo, IBM Plex Sans and Mono, Arimo, Cousine, Tinos and Roboto Condensed fonts, SIL Open Font License 1.1
+The desktop apps also include Electron (MIT License) and @stoprocent/noble (MIT License).
+
+Helett, RapidLabel and other printer names are trademarks of their owners. Label Desk is an independent project,
+not made, endorsed or supported by any printer maker.

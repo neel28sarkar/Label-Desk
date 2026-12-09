@@ -1,0 +1,12 @@
+Label Desk for Mac
+Runs natively on Apple Silicon and Intel Macs, macOS 12 or later.
+
+1. Double-click "Install Label Desk.command".
+   It copies Label Desk into Applications, gets it ready to run and opens it.
+   If macOS says it can't open the file: right-click it, choose Open, then Open again.
+2. When macOS asks whether Label Desk may use Bluetooth, click Allow.
+3. Switch the printer on, press Connect printer and pick it from the list once.
+   From then on Label Desk connects to it by itself.
+
+Prefer dragging? Drag Label Desk onto the Applications shortcut, then run this once in Terminal:
+xattr -cr "/Applications/Label Desk.app" && codesign --force --deep --sign - "/Applications/Label Desk.app"
