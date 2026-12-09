@@ -172,7 +172,8 @@ try:
               web.text_content("#abSharedInfo")[:120])
         wf = web.evaluate("async () => { const o = []; for await (const [n] of window.__opfs.entries()) o.push(n); return o.sort(); }")
         check("…writing its own file beside the Mac's", len(wf) == 2 and MACF in wf and any(" - Web app - " in x for x in wf), str(wf))
-        web.reload(); web.wait_for_timeout(1200)
+        web.wait_for_timeout(1500); web.close()                 # reopened: a fresh window, as after closing the app
+        web = ctx.new_page(); web.on("pageerror", lambda e: errors.append(str(e))); web.goto(URL); web.wait_for_timeout(1500)
         check("…and finds that folder again when reopened", web.evaluate("window.__labelDesk.abSync.mode") == "shared" and web.evaluate("window.__labelDesk.absState.status") == "ok", web.evaluate("JSON.stringify(window.__labelDesk.absState)"))
 
         # first time: the setup asks where to keep things, then the sender details

@@ -37,7 +37,7 @@ jobs:
         with: { python-version: "3.12" }
       - name: Build
         run: |
-          pip install openpyxl
+          pip install openpyxl pillow
           sudo apt-get update && sudo apt-get install -y xvfb
           python build.py
           cd desktop && npm ci --ignore-scripts && node node_modules/electron/install.js && python stage.py
