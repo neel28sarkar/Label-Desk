@@ -29,3 +29,7 @@ __pycache__/
 *.apk
 *.AppImage
 .DS_Store
+
+# release files made locally
+out/
+*.zip
