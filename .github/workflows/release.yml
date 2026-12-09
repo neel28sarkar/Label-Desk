@@ -104,4 +104,5 @@ jobs:
             cat files/SHA256SUMS.txt
             echo '```'
           } > notes.md
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then echo "Release $TAG already published: leaving it as it is."; exit 0; fi
           gh release create "$TAG" files/* --repo "$REPO" --title "Label Desk $TAG" --notes-file notes.md

@@ -8,7 +8,7 @@ a folder chosen in the browser. Checks: the Mac's existing addresses go into the
 picks them up, edits and deletions travel both ways, OneDrive's conflict copies are merged in and removed, an
 unreadable file is never overwritten, sharing can be stopped (the app keeps its addresses), and saved files are dated.
 """
-import json, pathlib, re, subprocess, sys, tempfile, time
+import json, os, pathlib, re, subprocess, sys, tempfile, time
 from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -172,9 +172,12 @@ try:
               web.text_content("#abSharedInfo")[:120])
         wf = web.evaluate("async () => { const o = []; for await (const [n] of window.__opfs.entries()) o.push(n); return o.sort(); }")
         check("…writing its own file beside the Mac's", len(wf) == 2 and MACF in wf and any(" - Web app - " in x for x in wf), str(wf))
-        web.wait_for_timeout(1500); web.close()                 # reopened: a fresh window, as after closing the app
-        web = ctx.new_page(); web.on("pageerror", lambda e: errors.append(str(e))); web.goto(URL); web.wait_for_timeout(1500)
-        check("…and finds that folder again when reopened", web.evaluate("window.__labelDesk.abSync.mode") == "shared" and web.evaluate("window.__labelDesk.absState.status") == "ok", web.evaluate("JSON.stringify(window.__labelDesk.absState)"))
+        # reopened: a fresh window, as after closing the app. (Skipped on GitHub's machines, where headless Chromium
+        # crashes when it reads back a saved folder handle of its private test storage; real folders aren't affected.)
+        if not os.environ.get("CI"):
+            web.wait_for_timeout(1500); web.close()
+            web = ctx.new_page(); web.on("pageerror", lambda e: errors.append(str(e))); web.goto(URL); web.wait_for_timeout(1500)
+            check("…and finds that folder again when reopened", web.evaluate("window.__labelDesk.abSync.mode") == "shared" and web.evaluate("window.__labelDesk.absState.status") == "ok", web.evaluate("JSON.stringify(window.__labelDesk.absState)"))
 
         # first time: the setup asks where to keep things, then the sender details
         ctx2 = br.new_context(viewport={"width": 1280, "height": 1000})
