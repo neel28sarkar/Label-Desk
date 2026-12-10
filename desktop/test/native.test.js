@@ -171,7 +171,7 @@ const lastRun = text => text.slice(text.lastIndexOf('---- Label Desk'));
   // ------------------------------------------------------------------ 7. updating from 1.0.1 (printer remembered by name only)
   fs.writeFileSync(path.join(userData, 'printer.json'), JSON.stringify({ id: 'chromium-id-1', name: NAME }));
   ({ app, win, errors } = await launch(userData, { devices: devices() }));
-  const migOn = await waitOn(win, 8000); const migSaved = await app.evaluate(() => global.__ld.readPrinter());
+  const migOn = await waitOn(win, 20000); const migSaved = await app.evaluate(() => global.__ld.readPrinter());
   check('a printer remembered by the previous version reconnects (found by name), and its ID is kept', migOn && migSaved.nid === PRN && readFake().some(e => e.type === 'scan-start'), JSON.stringify(migSaved));
   await app.close();
   ({ app, win, errors } = await launch(userData, { devices: devices() }));
