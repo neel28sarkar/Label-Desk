@@ -1,4 +1,4 @@
-# Publishes the web app to GitHub Pages from main. (Once: Settings › Pages › Source: GitHub Actions.)
+# Publishes the download page (site/) and the web app (in app/) to GitHub Pages from main. (Once: Settings › Pages › Source: GitHub Actions.)
 name: Web app
 on:
   push:
@@ -20,9 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - run: python3 build.py
+      - run: python3 build.py --site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
-        with: { path: web }
+        with: { path: _site }
       - id: deployment
         uses: actions/deploy-pages@v4

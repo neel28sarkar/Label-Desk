@@ -5,7 +5,7 @@
 Writes web/: the web app (installable, works offline) that the Mac, Windows, Linux and Android apps are built from.
 Python standard library only.
 """
-import hashlib, json, pathlib, shutil, zipfile
+import hashlib, json, pathlib, shutil, sys, zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 SRC, VENDOR, ICONS = HERE / "label-desk.html", HERE / "vendor", HERE / "icons"
@@ -175,3 +175,12 @@ async function receiveShare(req) {
 
 files = [p for p in OUT.rglob("*") if p.is_file()]
 print(f"Built web/ ({len(files)} files, {sum(p.stat().st_size for p in files)/1024:.0f} KB). Version {version}.")
+
+# --site: also put together the GitHub Pages site in _site/: the download page (site/) with the web app in app/
+if "--site" in sys.argv:
+    SITE = HERE / "_site"
+    shutil.rmtree(SITE, ignore_errors=True)
+    shutil.copytree(HERE / "site", SITE)
+    shutil.copytree(OUT, SITE / "app")
+    (SITE / ".nojekyll").write_text("")
+    print(f"Built _site/ (download page, web app in app/).")

@@ -33,3 +33,4 @@ __pycache__/
 # release files made locally
 out/
 *.zip
+_site/

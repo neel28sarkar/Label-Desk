@@ -32,7 +32,8 @@ See [SECURITY.md](SECURITY.md) for the details and how to report a problem.
 
 ## Download and install
 
-Get the newest version from **[Releases](https://github.com/neel28sarkar/Label-Desk/releases)**. Each release lists
+**[Download page](https://neel28sarkar.github.io/Label-Desk/)**: picks the right file for your device. Or get any
+file from **[Releases](https://github.com/neel28sarkar/Label-Desk/releases)**. Each release lists
 the SHA-256 checksum of every file, so you can check your download.
 
 | | File | Runs on |
@@ -41,7 +42,7 @@ the SHA-256 checksum of every file, so you can check your download.
 | Windows | `Label-Desk-Setup-<version>.exe` | Windows 10 and 11: x64, ARM64 and 32-bit |
 | Linux | `Label-Desk-<version>-linux-x64.AppImage` / `-arm64` | Most desktop Linux (experimental) |
 | Android | `Label-Desk-<version>.apk` (when included) | Android 7 or later |
-| Web app | [neel28sarkar.github.io/Label-Desk](https://neel28sarkar.github.io/Label-Desk/) | Chrome or Edge on a computer or Android |
+| Web app | [neel28sarkar.github.io/Label-Desk/app](https://neel28sarkar.github.io/Label-Desk/app/) | Chrome or Edge on a computer or Android |
 
 The Mac, Linux and Android apps are open source but **not signed with a paid certificate**, so your computer warns you
 the first time. (The Windows installer is signed through SignPath Foundation's free programme for open-source
@@ -85,7 +86,7 @@ Open the .apk on the phone and allow **Install unknown apps** for the app you op
 
 ### Web app
 
-Open the [web app](https://neel28sarkar.github.io/Label-Desk/) in Chrome or Edge and choose **Install** in the
+Open the [web app](https://neel28sarkar.github.io/Label-Desk/app/) in Chrome or Edge and choose **Install** in the
 address bar to keep it like an app. It works offline after the first visit. (Safari and Firefox have no Web
 Bluetooth, so they can't reach the printer.)
 
@@ -127,7 +128,7 @@ with a Microsoft registration of its own, so your sign-in screen names only your
 2. **Authentication › Add a platform:**
    - **Mobile and desktop applications:** add `http://localhost` and `io.github.neel28sarkar.labeldesk://auth`.
    - **Single-page application** (only if you use the web app): the web app's address, e.g.
-     `https://neel28sarkar.github.io/Label-Desk/`.
+     `https://neel28sarkar.github.io/Label-Desk/app/`.
 3. **API permissions › Add › Microsoft Graph › Delegated:** `User.Read`, `Files.ReadWrite.All`, `Sites.Read.All`,
    `offline_access`. Then **Grant admin consent**.
 4. Copy the **Application (client) ID** and **Directory (tenant) ID** from **Overview**.
@@ -163,6 +164,7 @@ desktop and Android apps.
 ```
 python3 build.py                     # makes web/, the web app (Python 3, standard library only)
 python3 -m http.server -d web 8000   # try it at http://localhost:8000 in Chrome or Edge
+python3 build.py --site              # also makes _site/: the download page, with the web app in app/
 ```
 
 Desktop apps (Node 22): see [desktop/README.md](desktop/README.md). Android: see
@@ -179,6 +181,7 @@ python3 tests/test_addresses.py    # the address book, imports and exports
 python3 tests/test_settings.py     # settings, branding, From labels
 python3 tests/test_shared.py       # the shared address book and first-start setup
 python3 tests/test_m365.py         # Microsoft 365 sharing, sender profiles and backups
+python3 build.py --site && python3 tests/test_site.py   # the download page
 ```
 
 The desktop apps have their own checks in `desktop/test/` (see [desktop/README.md](desktop/README.md)).
@@ -189,6 +192,7 @@ The desktop apps have their own checks in `desktop/test/` (see [desktop/README.m
 |---|---|
 | `label-desk.html` | The whole app: page, styles and code. |
 | `build.py` | Builds `web/`: the installable web app, with local copies of the libraries and fonts and a strict content policy. |
+| `site/` | The download page on GitHub Pages (`build.py --site` adds the web app in `app/`). |
 | `vendor/` | Bundled libraries and fonts, with their licences. |
 | `desktop/` | The Mac, Windows and Linux apps (Electron). |
 | `android/` | The Android app (no Gradle needed). |

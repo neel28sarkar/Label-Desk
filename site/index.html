@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Label Desk: print labels to your Bluetooth label printer</title>
+<meta name="description" content="Free, open-source app to print shipping labels, PDFs, pictures and address labels straight to a Bluetooth label printer. Mac, Windows, Linux, Android and web.">
+<link rel="icon" href="app/icons/favicon-48.png">
+<link rel="apple-touch-icon" href="app/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><img src="app/icons/icon-192.png" alt="" width="28" height="28"> Label Desk</a>
+  <nav><a href="https://github.com/neel28sarkar/Label-Desk">Source code</a><a href="https://github.com/neel28sarkar/Label-Desk/releases">All releases</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <img class="icon" src="app/icons/icon-512.png" alt="" width="112" height="112">
+    <h1>Label Desk</h1>
+    <p class="lede">Print shipping labels, PDFs, pictures and address labels straight to your Bluetooth label printer. No vendor app, no account, free and open source.</p>
+
+    <div class="primary" id="primary">
+      <a class="btn" id="mainBtn" href="https://github.com/neel28sarkar/Label-Desk/releases/latest">Download Label Desk</a>
+      <p class="meta" id="mainMeta">Finding the newest version…</p>
+    </div>
+    <p class="alt" id="altLine"><a href="app/">Or use it in your browser</a> (Chrome or Edge)</p>
+  </section>
+
+  <section class="card" id="all">
+    <h2>All downloads <span class="ver" id="ver"></span></h2>
+    <ul class="files" id="files">
+      <li data-kind="mac"><span class="os">Mac</span><span class="what">Apple Silicon and Intel, macOS 12 or later</span><a class="get" href="https://github.com/neel28sarkar/Label-Desk/releases/latest">.dmg</a></li>
+      <li data-kind="win"><span class="os">Windows</span><span class="what">Windows 10 and 11 (x64, ARM64, 32-bit)</span><a class="get" href="https://github.com/neel28sarkar/Label-Desk/releases/latest">.exe</a></li>
+      <li data-kind="linux-x64"><span class="os">Linux (Intel/AMD)</span><span class="what">Most desktop Linux, experimental</span><a class="get" href="https://github.com/neel28sarkar/Label-Desk/releases/latest">.AppImage</a></li>
+      <li data-kind="linux-arm64"><span class="os">Linux (ARM)</span><span class="what">Most desktop Linux, experimental</span><a class="get" href="https://github.com/neel28sarkar/Label-Desk/releases/latest">.AppImage</a></li>
+      <li data-kind="android"><span class="os">Android</span><span class="what">Android 7 or later</span><a class="get" href="https://github.com/neel28sarkar/Label-Desk/releases/latest">.apk</a></li>
+      <li data-kind="web"><span class="os">Web app</span><span class="what">Chrome or Edge on a computer or Android; works offline</span><a class="get" href="app/">Open</a></li>
+    </ul>
+    <p class="small" id="sums">Each release lists the SHA-256 checksum of every file, so you can check your download.</p>
+  </section>
+
+  <section class="card help">
+    <h2>Installing</h2>
+    <p>The Mac, Linux and Android apps aren't signed with a paid certificate, so your device warns you the first time. That's expected. Only do this for files downloaded from this page or the project's Releases page.</p>
+    <details data-kind="mac"><summary>Mac</summary>
+      <ol>
+        <li>Open the .dmg and double-click <b>Install Label Desk.command</b>.</li>
+        <li>If macOS says it can't verify it: on macOS 15 or later click <b>Done</b>, open <b>System Settings › Privacy &amp; Security</b>, find the message about "Install Label Desk.command" and click <b>Open Anyway</b>. On macOS 14 or earlier, right-click it, choose <b>Open</b>, then <b>Open</b> again.</li>
+        <li>When macOS asks whether Label Desk may use Bluetooth, click <b>Allow</b>.</li>
+      </ol>
+    </details>
+    <details data-kind="win"><summary>Windows</summary>
+      <ol>
+        <li>Run <b>Label-Desk-Setup.exe</b>. If your browser warns about the download, choose <b>Keep</b>.</li>
+        <li>If "Windows protected your PC" appears, click <b>More info</b>, then <b>Run anyway</b>.</li>
+        <li>Follow the installer. Label Desk opens from the Start menu.</li>
+      </ol>
+    </details>
+    <details data-kind="linux"><summary>Linux</summary>
+      <ol>
+        <li>Make the AppImage runnable: right-click › Properties › Allow executing, or <code>chmod +x Label-Desk-*.AppImage</code>.</li>
+        <li>Open it. Bluetooth goes through BlueZ; your user needs access to Bluetooth.</li>
+      </ol>
+    </details>
+    <details data-kind="android"><summary>Android</summary>
+      <ol>
+        <li>Open the .apk on the phone.</li>
+        <li>When Android asks, allow <b>Install unknown apps</b> for the app you opened it from.</li>
+      </ol>
+    </details>
+    <details data-kind="web"><summary>Web app</summary>
+      <ol>
+        <li>Open the <a href="app/">web app</a> in Chrome or Edge.</li>
+        <li>Choose <b>Install</b> in the address bar to keep it like an app. It works offline after the first visit.</li>
+        <li>Safari and Firefox can't reach Bluetooth printers, so they can't print.</li>
+      </ol>
+    </details>
+  </section>
+
+  <section class="card grid">
+    <div><h3>Private</h3><p>Everything stays on your device. No analytics, no tracking, no account. It only shares when you choose to.</p></div>
+    <div><h3>Shared address book</h3><p>Keep addresses and senders in a synced folder or in Microsoft 365, and every device sees the same book.</p></div>
+    <div><h3>Your printer</h3><p>Shipping labels, PDFs, pictures and address labels, sized from 20 mm to 104 mm wide.</p></div>
+  </section>
+</main>
+
+<footer>
+  <p><a href="https://github.com/neel28sarkar/Label-Desk#readme">How to use it</a> · <a href="https://github.com/neel28sarkar/Label-Desk/blob/main/SECURITY.md">Security and privacy</a> · <a href="https://github.com/neel28sarkar/Label-Desk/blob/main/CODE_SIGNING_POLICY.md">Code signing policy</a> · <a href="https://github.com/neel28sarkar/Label-Desk/blob/main/LICENSE">Apache 2.0 licence</a></p>
+  <p class="small">Windows: free code signing provided by SignPath.io, certificate by SignPath Foundation (once the project is approved).</p>
+</footer>
+<script src="download.js"></script>
+</body>
+</html>

@@ -27,6 +27,7 @@ jobs:
           python tests/test_settings.py
           python tests/test_shared.py
           python tests/test_m365.py
+          python build.py --site && python tests/test_site.py
   desktop:
     runs-on: ubuntu-24.04
     steps:
