@@ -24,7 +24,7 @@ jobs:
           chmod 755 "dmg/Install Label Desk.command"
           rm -rf dmg-stage && mkdir dmg-stage && cp -a "dist-mac/Label Desk-darwin-universal/Label Desk.app" dmg/* dmg-stage/ && ln -s /Applications dmg-stage/Applications
           mkdir -p ../out && python3 tools/make_dmg.py dmg-stage "../out/Label-Desk-$V-mac-universal.dmg" --name "Label Desk" --icon build/icon.icns
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: mac, path: out/*, if-no-files-found: error }
   windows:
     runs-on: windows-2022
@@ -49,7 +49,7 @@ jobs:
       # SIGNPATH_ORGANIZATION_ID variable and SIGNPATH_API_TOKEN secret; each request waits up to an hour for approval.
       - id: unsigned
         if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with: { name: windows-unsigned, path: out/*.exe, if-no-files-found: error }
       - name: Sign the installer (SignPath Foundation)
         if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
@@ -74,7 +74,7 @@ jobs:
           }
           Remove-Item out/*.exe
           Copy-Item signed/*.exe out/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: windows, path: out/*, if-no-files-found: error }
   linux:
     runs-on: ubuntu-24.04
@@ -90,7 +90,7 @@ jobs:
           cd desktop && npm ci --ignore-scripts && python3 stage.py
           npx electron-builder --linux --publish never
           cp dist/*.AppImage ../out/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: linux, path: out/*, if-no-files-found: error }
   android:
     runs-on: ubuntu-24.04
@@ -108,7 +108,7 @@ jobs:
           python3 build.py
           V=$(grep -o 'android:versionName="[^"]*"' android/AndroidManifest.xml | cut -d'"' -f2)
           python3 android/build_apk.py --out "out/Label-Desk-$V.apk"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: android, path: out/*, if-no-files-found: ignore }
   publish:
     needs: [mac, windows, linux, android]
