@@ -1,7 +1,7 @@
 # Label Desk
 
 Print shipping labels, PDFs, pictures and address labels straight to a Bluetooth label printer: no vendor app,
-no account, nothing sent anywhere. Runs on Mac, Windows, Linux and Android, and in Chrome or Edge as a web app.
+no account, nothing sent anywhere unless you choose to share. Runs on Mac, Windows, Linux and Android, and in Chrome or Edge as a web app.
 
 - **Files:** drop in PDFs or pictures (Amazon, Flipkart, Meesho or any courier's label, a whole A4 sheet or just its
   top half). Every page becomes one label, trimmed, turned and scaled to the largest size that fits, with the
@@ -10,7 +10,10 @@ no account, nothing sent anywhere. Runs on Mac, Windows, Linux and Android, and 
 - **Addresses:** an address book with your sender details. Pick addresses and print "To" and "From" labels,
   numbered 1 OF 2, 2 OF 2... Bring addresses in from Excel, CSV, JSON, XML or a Tally voucher, and export them.
 - **Shared address book (optional):** keep the address book and sender details in a folder that OneDrive, Google
-  Drive, Dropbox, iCloud Drive or a network drive keeps in step, and every computer sees the same book.
+  Drive, Dropbox, iCloud Drive or a network drive keeps in step, or straight in Microsoft 365 (your OneDrive or a
+  SharePoint site), and every computer and phone sees the same book.
+- **Several senders:** keep more than one "From" (head office, warehouse, online shop) and pick one per label run.
+- **Backups:** a dated backup every day, on the device and in the shared folder, and one click to restore.
 - **Looks at home:** the Windows 11 design on Windows, the Apple look everywhere else, light and dark.
 
 Label Desk speaks TSPL (most 4 × 6 inch shipping-label printers) and ESC/POS raster. It was made with a Helett
@@ -19,7 +22,8 @@ RapidLabel Neo; other TSPL Bluetooth printers should work, and reports are welco
 ## Private by design
 
 - Everything happens on your own computer or phone. There is no server, account, tracking or analytics.
-- The page is locked down so it can't send anything off the device: it may only load and connect to its own files.
+- The page is locked down so it can't send anything off the device: it may only load and connect to its own files,
+  and to Microsoft's sign-in and file services, which it uses only if you sign in to Microsoft 365 to share.
 - Your address book and sender details stay on the device, or in the folder **you** choose to share them through.
 - The optional "send straight across the network" feature is off until you switch it on, runs only on networks
   you approve (your home or office, never public Wi-Fi), and is encrypted with a key only your computers have.
@@ -39,8 +43,9 @@ the SHA-256 checksum of every file, so you can check your download.
 | Android | `Label-Desk-<version>.apk` (when included) | Android 7 or later |
 | Web app | [neel28sarkar.github.io/Label-Desk](https://neel28sarkar.github.io/Label-Desk/) | Chrome or Edge on a computer or Android |
 
-The apps are open source but **not signed with a paid Apple or Microsoft certificate**, so your computer warns you the
-first time. That is expected; here is how to get past it. Only do this for files you downloaded from this project's
+The Mac, Linux and Android apps are open source but **not signed with a paid certificate**, so your computer warns you
+the first time. (The Windows installer is signed through SignPath Foundation's free programme for open-source
+projects once the project is approved; see [Code signing policy](CODE_SIGNING_POLICY.md).) That is expected; here is how to get past it. Only do this for files you downloaded from this project's
 Releases page.
 
 ### Mac
@@ -64,7 +69,8 @@ xattr -cr "/Applications/Label Desk.app" && codesign --force --deep --sign - "/A
 ### Windows
 
 1. Run **Label-Desk-Setup-<version>.exe**.
-2. If **"Windows protected your PC"** (SmartScreen) appears: click **More info**, then **Run anyway**.
+2. If **"Windows protected your PC"** (SmartScreen) appears: click **More info**, then **Run anyway**. (A newly
+   signed installer can still show this until enough people have downloaded it for Windows to recognise it.)
 3. If your browser warns about the download, choose **Keep** (in Edge: **…** › **Keep** › **Keep anyway**).
 4. Follow the installer. Label Desk opens from the Start menu and the desktop shortcut.
 
@@ -87,8 +93,9 @@ Bluetooth, so they can't reach the printer.)
 
 Label Desk asks two things:
 
-1. **Where to keep your address book and sender details:** on this computer only, or in a folder shared between
-   your computers (one that OneDrive, Google Drive, Dropbox, iCloud Drive or a network drive keeps in step).
+1. **Where to keep your address book and sender details:** on this computer only, in a folder shared between
+   your computers (one that OneDrive, Google Drive, Dropbox, iCloud Drive or a network drive keeps in step), or in
+   Microsoft 365 (your OneDrive or a SharePoint site, once your organisation has set that up: see below).
    You can change this any time on the Addresses tab.
 2. **Your sender details,** printed as the "From" on address labels.
 
@@ -105,6 +112,48 @@ copy, so it works offline and catches up later. The file format is documented in
 
 **Faster on your own network:** in the desktop apps, switch on **Also send changes straight to my other computers on
 this network** and approve your home or office network once. Changes then reach the other computer in about a second.
+
+### Through Microsoft 365 (OneDrive or SharePoint)
+
+Works the same in every version, including the web app and Android, with no sync program needed. Label Desk keeps the
+files in `Label Desk/Address Book` in your OneDrive or a SharePoint site (one per device, as above) and checks for
+changes every few seconds.
+
+**Set up once per organisation (about 5 minutes, by whoever manages your Microsoft 365).** Label Desk doesn't come
+with a Microsoft registration of its own, so your sign-in screen names only your own organisation:
+
+1. In the [Microsoft Entra admin centre](https://entra.microsoft.com): **App registrations › New registration**.
+   Name it `Label Desk`; **Accounts in this organisational directory only**.
+2. **Authentication › Add a platform:**
+   - **Mobile and desktop applications:** add `http://localhost` and `io.github.neel28sarkar.labeldesk://auth`.
+   - **Single-page application** (only if you use the web app): the web app's address, e.g.
+     `https://neel28sarkar.github.io/Label-Desk/`.
+3. **API permissions › Add › Microsoft Graph › Delegated:** `User.Read`, `Files.ReadWrite.All`, `Sites.Read.All`,
+   `offline_access`. Then **Grant admin consent**.
+4. Copy the **Application (client) ID** and **Directory (tenant) ID** from **Overview**.
+
+**On each device:** Addresses › **Microsoft 365 sign-in for your organisation**: paste the two IDs. Then
+**Use Microsoft 365 (SharePoint or OneDrive)…**, sign in with your work account, and choose **My OneDrive** or search
+for a SharePoint site. Everyone who should share the book picks the same site (or the same OneDrive folder, shared
+with them).
+
+- Label Desk asks Microsoft only for: your name, reading and writing files you can reach, and finding SharePoint
+  sites. It touches only its own `Label Desk` folder.
+- The long-lived sign-in is kept by the desktop and Android apps themselves (encrypted by the system on desktop),
+  never by the page. The web app keeps it in that browser only. **Sign out of Microsoft 365** forgets it.
+
+### Sender profiles
+
+Settings › Sender: **New profile** adds another "From", and **Profile name** (not printed) tells them apart. The profiles travel with
+the shared address book; each device remembers which one it uses, and the Addresses tab lets you switch before
+printing "From" labels.
+
+### Backups
+
+Label Desk makes a dated backup of the address book, sender profiles, templates and settings once a day: the last
+14 on the device, and the last 30 in a `Backups` folder beside the shared address book. Addresses › **Backups**
+lists them; **Restore…** brings one back (after first backing up what's there now), and **Back up to a file…** saves
+one wherever you like. A restored address comes back on the other devices too.
 
 ## Build it yourself
 
@@ -129,6 +178,7 @@ python3 tests/test_app.py          # printing, offline mode, sharing to the app
 python3 tests/test_addresses.py    # the address book, imports and exports
 python3 tests/test_settings.py     # settings, branding, From labels
 python3 tests/test_shared.py       # the shared address book and first-start setup
+python3 tests/test_m365.py         # Microsoft 365 sharing, sender profiles and backups
 ```
 
 The desktop apps have their own checks in `desktop/test/` (see [desktop/README.md](desktop/README.md)).
@@ -144,6 +194,12 @@ The desktop apps have their own checks in `desktop/test/` (see [desktop/README.m
 | `android/` | The Android app (no Gradle needed). |
 | `tests/` | Automated checks with a simulated printer. |
 | `docs/` | The address book file format and other notes. |
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org). Who builds, reviews and approves each signed release, and what Label Desk
+does and doesn't send over the network: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 
 ## Contributing
 

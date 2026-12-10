@@ -26,6 +26,7 @@ jobs:
           python tests/test_addresses.py
           python tests/test_settings.py
           python tests/test_shared.py
+          python tests/test_m365.py
   desktop:
     runs-on: ubuntu-24.04
     steps:
@@ -48,3 +49,4 @@ jobs:
           xvfb-run -a node test.js
           xvfb-run -a node shared.test.js
           xvfb-run -a node lan.test.js
+          xvfb-run -a node m365.test.js

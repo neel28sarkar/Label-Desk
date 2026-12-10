@@ -274,6 +274,8 @@ th{font-size:12px;color:var(--muted);font-weight:600}
   padding:11px 18px;border-radius:14px;font-size:13.5px;font-weight:500;max-width:min(92vw,520px);box-shadow:0 10px 30px rgba(0,0,0,.22);z-index:20;animation:rise .25s cubic-bezier(.3,.7,.4,1)}
 @keyframes rise{from{opacity:0;transform:translate(-50%,8px)}}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.32);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;z-index:30;padding:16px}
+.sites{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto}
+.sites .site{justify-content:flex-start;text-align:left}
 .setup .choice{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--fill);cursor:pointer}
 .setup .choice input{margin-top:3px}
 .modal .box{background:var(--surface);border-radius:18px;padding:20px;width:min(560px,100%);display:grid;gap:12px;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -580,6 +582,16 @@ th{font-size:12px;color:var(--muted);font-weight:600}
           <button id="abSharedSync" class="btn small" type="button" hidden>Sync now</button>
           <button id="abSharedStop" class="btn small ghost" type="button" hidden>Stop sharing</button>
         </div>
+        <div class="row">
+          <button id="abM365" class="btn small" type="button" hidden>Use Microsoft 365 (SharePoint or OneDrive)…</button>
+          <button id="abM365SignIn" class="btn small primary" type="button" hidden>Sign in to Microsoft 365</button>
+          <button id="abM365Out" class="btn small ghost" type="button" hidden>Sign out of Microsoft 365</button>
+        </div>
+        <details id="m365Cfg"><summary class="hint">Microsoft 365 sign-in for your organisation</summary>
+          <p class="hint" id="m365CfgHint">Label Desk signs in with its own registration. If your organisation only allows its own apps, ask your IT team to register one (a public client: redirect URIs for single-page app, mobile and desktop as described in the Label Desk README) and enter its details here.</p>
+          <div class="grid"><label class="field"><span>Application (client) ID</span><input id="m365Client" type="text" placeholder="e.g. 00000000-0000-0000-0000-000000000000" spellcheck="false"></label>
+          <label class="field"><span>Directory (tenant)</span><input id="m365Tenant" type="text" placeholder="organizations"></label></div>
+        </details>
         <div id="abLanBox" hidden>
           <label class="check"><input id="abLan" type="checkbox"> Also send changes straight to my other computers on this network</label>
           <p id="abLanInfo" class="hint"></p>
@@ -590,12 +602,20 @@ th{font-size:12px;color:var(--muted);font-weight:600}
         <h3>Sender and layout</h3>
         <label class="check"><input id="abNumber" type="checkbox"> Number the labels in big reverse print (1 OF 2, 2 OF 2…)</label>
         <label class="check"><input id="abUseSender" type="checkbox"> Print From details below the receiver</label>
+        <label class="field" id="abSenderPickBox" hidden><span>From</span><select id="abSenderPick"></select></label>
         <p id="abSenderInfo" class="hint"></p>
         <div class="grid" id="abShareBox">
           <label class="field"><span>From (sender) takes</span>
             <select id="abShare"><option value="0.833">Bottom 1/6 · To gets 5/6</option><option value="0.8">Bottom 1/5 · To gets 4/5</option><option value="0.75">Bottom 1/4 · To gets 3/4</option><option value="0.667">Bottom 1/3 · To gets 2/3</option><option value="0.6">Bottom 2/5 · To gets 3/5</option><option value="0.5">Bottom 1/2 · To gets 1/2</option></select></label>
         </div>
         <p class="hint">Addresses are printed as large as they fit inside the 5 mm margin.</p>
+      </div>
+      <div class="section" id="bkBox">
+        <h3>Backups</h3>
+        <p id="bkInfo" class="hint"></p>
+        <div class="row"><select id="bkList" style="flex:1"></select><button id="bkRestore" class="btn small" type="button">Restore…</button></div>
+        <div class="row"><button id="bkNow" class="btn small" type="button">Back up to a file…</button><button id="bkFileBtn" class="btn small" type="button">Restore from a file…</button>
+          <input id="bkFile" type="file" accept=".json" hidden></div>
       </div>
       <div class="section">
         <h3>Import and export</h3>
@@ -676,7 +696,10 @@ th{font-size:12px;color:var(--muted);font-weight:600}
         <label class="check"><input id="sndUse" type="checkbox"> Print From details on address labels</label>
         <p id="sndOff" class="hint">Off: the receiver’s address gets the whole label.</p>
         <div id="sndBox" hidden>
-          <p class="hint">Fill in your details and tick <b>Print</b> on the ones to show. Unticked or blank details are skipped.</p>
+          <div class="row"><label class="field" style="flex:1"><span>Sender profile</span><select id="sndProfile"></select></label>
+            <button id="sndNew" class="btn small" type="button">New profile</button><button id="sndDel" class="btn small ghost danger" type="button">Delete profile</button></div>
+          <label class="field"><span>Profile name (for you, not printed)</span><input id="sndLabel" type="text" maxlength="40" placeholder="e.g. Head office, Pune branch, Online shop"></label>
+          <p class="hint">Fill in the details and tick <b>Print</b> on the ones to show. Unticked or blank details are skipped. Profiles are kept with the address book, so they’re shared and backed up with it.</p>
           <div id="sndForm" class="abform"></div>
           <div class="row"><button id="sndSave" class="btn small primary" type="button">Save details</button><span id="sndInfo" class="hint"></span></div>
         </div>
@@ -769,8 +792,10 @@ th{font-size:12px;color:var(--muted);font-weight:600}
       <h3>Where should your address book and sender details be kept?</h3>
       <label class="choice"><input type="radio" name="setupWhere" value="local" checked> <span><b>On this computer only</b><br><span class="hint">Simplest. You can share it later from the Addresses tab.</span></span></label>
       <label class="choice"><input id="setupWhereShared" type="radio" name="setupWhere" value="shared"> <span><b>In a folder shared between my computers</b><br><span class="hint">Pick a folder that a sync service keeps in step on each computer: OneDrive, Google Drive, Dropbox, iCloud Drive or a network drive. Every computer keeps its own copy too, so it works offline.</span></span></label>
+      <label class="choice" id="setupM365Choice"><input id="setupWhereM365" type="radio" name="setupWhere" value="m365"> <span><b>In Microsoft 365 (a SharePoint site or OneDrive)</b><br><span class="hint">Sign in with your work account. Works on computers, phones and in the web app, and changes reach the others within seconds.</span></span></label>
       <p id="setupWhereNote" class="hint"></p>
       <div id="setupFolderRow" class="row" hidden><button id="setupFolder" class="btn small primary" type="button">Choose the folder…</button><span id="setupFolderName" class="hint"></span></div>
+      <div id="setupM365Row" class="row" hidden><button id="setupM365" class="btn small primary" type="button">Sign in to Microsoft 365…</button><span id="setupM365Name" class="hint"></span></div>
     </div>
     <div data-step="2" hidden>
       <h3>Your sender details</h3>
@@ -786,6 +811,17 @@ th{font-size:12px;color:var(--muted);font-weight:600}
       <button id="setupSkip" class="btn small ghost" type="button">Skip setup</button>
       <span class="row"><button id="setupBack" class="btn small" type="button" hidden>Back</button><button id="setupNext" class="btn small primary" type="button">Continue</button></span>
     </div>
+  </div>
+</div>
+<div id="m365Pick" class="modal" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="m365Title">
+    <h3 id="m365Title">Where in Microsoft 365?</h3>
+    <p id="m365Who" class="hint"></p>
+    <p class="hint">Label Desk keeps its files in a folder <b>Label Desk › Address Book</b> there. Everyone who should share the address book needs access to it.</p>
+    <div class="row"><button id="m365Mine" class="btn small primary" type="button">My OneDrive</button></div>
+    <label class="field"><span>Or a SharePoint site (shared with your team)</span><input id="m365Q" type="search" placeholder="Search for a site, e.g. Operations"></label>
+    <div id="m365Sites" class="sites"></div>
+    <div class="row" style="justify-content:flex-end"><button id="m365Cancel" class="btn small ghost" type="button">Cancel</button></div>
   </div>
 </div>
 <div id="modal" class="modal" hidden>
@@ -822,7 +858,10 @@ const SPP_UUID = '00001101-0000-1000-8000-00805f9b34fb';
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem('labeldesk.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('labeldesk.' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+  set(k, v) {
+    try { localStorage.setItem('labeldesk.' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ }
+    if (/^(templates|settings|brand|data)$/.test(k) && typeof backupSoon === 'function') backupSoon();   // kept in the daily backup
+  }
 };
 const SETTINGS_V = 2;   // v2: default roll is 4 × 6 inch (101.6 × 152.4 mm)
 const DEFAULTS = { v: SETTINGS_V, w: 101.6, h: 152.4, gapType: 'gap', gap: 2, density: 8, speed: 4, flip: false, offX: 0, offY: 0,
@@ -1535,7 +1574,26 @@ function abField(k) {
 const AB_SAMPLE = { id: 'sample', company: 'Company name', branch: 'Branch', name: 'Receiver’s name', address: 'Flat / building, street\nArea, landmark', city: 'City', pin: '400001', state: 'State', country: 'India', gstin: '', phone: '98765 43210', phone2: '' };
 let book = store.get('addressBook', []);
 if (!Array.isArray(book)) book = [];
-let sender = Object.assign({ company: '', branch: '', name: '', address: '', city: '', pin: '', state: '', country: AB_DEFAULT_COUNTRY, gstin: '', phone: '', phone2: '' }, store.get('sender', {}));
+// Sender ("From") details: one or more named profiles (head office, a branch, a second business...). Each computer
+// prints with the profile chosen on it; the profiles themselves are kept and shared with the address book.
+const SND_BLANK = () => ({ company: '', branch: '', name: '', address: '', city: '', pin: '', state: '', country: AB_DEFAULT_COUNTRY, gstin: '', phone: '', phone2: '' });
+let senders = store.get('senders', null);
+if (!Array.isArray(senders) || !senders.length) {           // first run of this version: the one sender becomes the first profile
+  const old = Object.assign(SND_BLANK(), store.get('sender', {}));
+  senders = [Object.assign(old, { id: 'main', label: '' })];
+  store.set('senders', senders);
+}
+let senderId = store.get('senderId', senders[0].id);
+let sender = senders.find(x => x.id === senderId) || senders[0];
+const sndLabel = x => x.label || (abHas(x) ? abTitle(x) : 'My details');
+function saveSenders() { store.set('senders', senders); store.set('sender', sender); store.set('senderId', sender.id); }
+function useSenderProfile(id) { const x = senders.find(y => y.id === id); if (!x) return; sender = x; senderId = x.id; saveSenders(); renderSenderForm(); refresh(); }
+// Change the chosen profile's details (and name): saved, and shared like an address
+function setSenderFields(n, label) {
+  const i = senders.indexOf(sender);
+  const next = Object.assign(SND_BLANK(), abClean(n), { id: sender.id, label: label === undefined ? sender.label : String(label).trim().slice(0, 40) });
+  senders[i < 0 ? senders.length : i] = next; sender = next; saveSenders(); senderTouched();
+}
 let abOpts = Object.assign({ useSender: false, fromPrint: AB_FIELDS.slice(), share: 0.75, picked: [], current: '', boxes: {}, numbering: true }, store.get('addressOpts', {}));
 // From details used to print unless switched off; now they print only once switched on (reset once, on updating)
 if (abOpts.fromV !== 1) { abOpts.useSender = false; abOpts.fromV = 1; }
@@ -1610,11 +1668,17 @@ const ABS_ANY = /^[^\\/]*Label Desk Address Book[^\\/]*\.json$/i;
 const ABS_KEEP_DELETED = 400 * 864e5;            // a deletion is remembered for 400 days
 const dateStamp = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const abHash = a => { const t = JSON.stringify(AB_FIELDS.map(f => a[f] || '')); let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-// When each address last changed here, and what was deleted here (kept beside the book, not in it)
+// When each address and sender profile last changed here, and what was deleted here (kept beside the book, not in it)
 let abSync = Object.assign({ stamps: {}, deleted: {}, snap: {} }, store.get('addressSync', {}));
+const sndHash = x => abHash(x) + ':' + (x.label || '');
 if (!abSync.seeded) {                             // addresses from before sharing count as oldest: any later change wins
   for (const a of book) { abSync.snap[a.id] = abHash(a); abSync.stamps[a.id] = abSync.stamps[a.id] || 1; }
   abSync.seeded = 1; store.set('addressSync', abSync);
+}
+if (!abSync.sseeded) {                            // sender profiles likewise (the one sender of 1.1 kept its time)
+  abSync.sstamps = {}; abSync.ssnap = {}; abSync.sdeleted = {};
+  for (const x of senders) { abSync.ssnap[x.id] = sndHash(x); abSync.sstamps[x.id] = x.id === 'main' && abSync.senderT ? abSync.senderT : 1; }
+  abSync.sseeded = 1; store.set('addressSync', abSync);
 }
 function abTrack() {
   const now = Date.now(), seen = new Set();
@@ -1623,59 +1687,90 @@ function abTrack() {
     if (abSync.snap[a.id] !== h) { abSync.snap[a.id] = h; abSync.stamps[a.id] = now; delete abSync.deleted[a.id]; }
   }
   for (const id of Object.keys(abSync.snap)) if (!seen.has(id)) { delete abSync.snap[id]; delete abSync.stamps[id]; abSync.deleted[id] = now; }
-  store.set('addressSync', abSync); absSoon();
+  store.set('addressSync', abSync); absSoon(); backupSoon();
 }
-// Merge any number of books ({ addresses: [{ a, t }], deleted: { id: t } }): newest change per address wins
-function absMerge(parts) {
-  const rec = new Map(), del = {}; let snd = null;
-  for (const p of parts) {
-    if (p.sender && (!snd || p.sender.t > snd.t)) snd = p.sender;      // sender details: the newest wins
-    for (const x of p.addresses) { const c = rec.get(x.a.id); if (!c || x.t > c.t || (x.t === c.t && abHash(x.a) > abHash(c.a))) rec.set(x.a.id, x); }
-    for (const [id, t] of Object.entries(p.deleted || {})) if (!(del[id] >= t)) del[id] = t;
+// The sender profiles changed here: they travel like addresses
+function senderTouched() {
+  const now = Date.now(), seen = new Set();
+  for (const x of senders) {
+    seen.add(x.id); const h = sndHash(x);
+    if (abSync.ssnap[x.id] !== h) { abSync.ssnap[x.id] = h; abSync.sstamps[x.id] = now; delete abSync.sdeleted[x.id]; }
   }
+  for (const id of Object.keys(abSync.ssnap)) if (!seen.has(id)) { delete abSync.ssnap[id]; delete abSync.sstamps[id]; abSync.sdeleted[id] = now; }
+  store.set('addressSync', abSync); absSoon(); backupSoon();
+}
+// Merge one kind of record from any number of copies: newest change per id wins, a newer deletion wins
+function mergeColl(items, dels, hash, key) {
+  const rec = new Map(), del = {};
+  for (const x of items) { const c = rec.get(x.a.id); if (!c || x.t > c.t || (x.t === c.t && hash(x.a) > hash(c.a))) rec.set(x.a.id, x); }
+  for (const d of dels) for (const [id, t] of Object.entries(d || {})) if (!(del[id] >= t)) del[id] = t;
   for (const [id, t] of Object.entries(del)) { const r = rec.get(id); if (r && r.t > t) delete del[id]; else rec.delete(id); }
-  // the same address added separately on two devices (same company, branch, name, address, pincode): keep the newest
-  const keys = new Set();
-  for (const r of [...rec.values()].sort((p, q) => q.t - p.t || (p.a.id < q.a.id ? -1 : 1))) {
-    const k = abKey(r.a); if (keys.has(k)) { rec.delete(r.a.id); del[r.a.id] = Math.max(del[r.a.id] || 0, r.t); } else keys.add(k);
+  if (key) {   // the same record added separately on two devices: keep the newest
+    const keys = new Set();
+    for (const r of [...rec.values()].sort((p, q) => q.t - p.t || (p.a.id < q.a.id ? -1 : 1))) {
+      const k = key(r.a); if (keys.has(k)) { rec.delete(r.a.id); del[r.a.id] = Math.max(del[r.a.id] || 0, r.t); } else keys.add(k);
+    }
   }
   const cut = Date.now() - ABS_KEEP_DELETED; for (const id of Object.keys(del)) if (del[id] < cut) delete del[id];
-  return { addresses: [...rec.values()], deleted: del, sender: snd };
+  return { items: [...rec.values()], deleted: del };
 }
+// Merge whole books ({ addresses: [{ a, t }], deleted: { id: t }, senders: [{ a, t }], sdeleted: { id: t } })
+function absMerge(parts) {
+  const A = mergeColl(parts.flatMap(p => p.addresses || []), parts.map(p => p.deleted), abHash, abKey);
+  const S = mergeColl(parts.flatMap(p => p.senders || []), parts.map(p => p.sdeleted), sndHash, null);
+  return { addresses: A.items, deleted: A.deleted, senders: S.items, sdeleted: S.deleted };
+}
+const sndClean = x => Object.assign(SND_BLANK(), abClean(x), { id: String(x.id || 'main').slice(0, 40), label: String(x.label || '').slice(0, 40) });
 function absParse(text) {
   const j = JSON.parse(String(text).replace(/^﻿/, ''));
   if (!j || !Array.isArray(j.addresses)) throw new Error('not a Label Desk address book');
   const addresses = j.addresses.filter(x => x && x.id).map(x => ({ a: abClean(x), t: Date.parse(x.updated) || 1 }));
   const deleted = {}; for (const d of Array.isArray(j.deleted) ? j.deleted : []) if (d && d.id) deleted[d.id] = Date.parse(d.deleted) || 1;
-  const sender = j.sender && typeof j.sender === 'object' ? { s: abClean(j.sender), t: Date.parse(j.sender.updated) || 1 } : null;
-  return { addresses, deleted, sender };
+  let senders = Array.isArray(j.senders) ? j.senders.filter(x => x && typeof x === 'object' && x.id).map(x => ({ a: sndClean(x), t: Date.parse(x.updated) || 1 })) : [];
+  if (!Array.isArray(j.senders) && j.sender && typeof j.sender === 'object' && abHas(j.sender))     // a 1.1 file: its one sender is "main"
+    senders = [{ a: sndClean(Object.assign({}, j.sender, { id: 'main' })), t: Date.parse(j.sender.updated) || 1 }];
+  const sdeleted = {}; for (const d of Array.isArray(j.sendersDeleted) ? j.sendersDeleted : []) if (d && d.id) sdeleted[d.id] = Date.parse(d.deleted) || 1;
+  return { addresses, deleted, senders, sdeleted };
 }
-const absCanon = m => JSON.stringify([m.addresses.map(r => [r.a.id, r.t, abHash(r.a)]).sort(), Object.entries(m.deleted).sort(), m.sender ? [m.sender.t, abHash(m.sender.s)] : null]);
+const absCanon = m => JSON.stringify([m.addresses.map(r => [r.a.id, r.t, abHash(r.a)]).sort(), Object.entries(m.deleted).sort(),
+  (m.senders || []).map(r => [r.a.id, r.t, sndHash(r.a)]).sort(), Object.entries(m.sdeleted || {}).sort()]);
 const absLocal = () => ({ addresses: book.map(a => ({ a, t: abSync.stamps[a.id] || 1 })), deleted: Object.assign({}, abSync.deleted),
-  sender: abHas(sender) || abSync.senderT ? { s: sender, t: abSync.senderT || 1 } : null });
-// The sender details changed here: they travel like an address
-function senderTouched() { abSync.senderT = Date.now(); store.set('addressSync', abSync); absSoon(); }
-const absDevice = () => { const h = window.labelDeskShared; return h ? ({ darwin: 'Mac app', win32: 'Windows app', linux: 'Linux app' }[h.platform] || 'desktop app') : NATIVE ? 'app' : 'web app'; };
+  senders: senders.filter(x => abHas(x) || x.label || abSync.sstamps[x.id] > 1).map(x => ({ a: x, t: abSync.sstamps[x.id] || 1 })), sdeleted: Object.assign({}, abSync.sdeleted) });
+const absDevice = () => { const h = window.labelDeskShared; return h ? ({ darwin: 'Mac app', win32: 'Windows app', linux: 'Linux app' }[h.platform] || 'desktop app') : NATIVE ? 'Android app' : 'web app'; };
 function absSerialize(m) {
+  const sOut = r => { const o = { id: r.a.id, label: r.a.label || '' }; for (const f of AB_FIELDS) o[f] = r.a[f] || ''; o.updated = new Date(r.t).toISOString(); return o; };
+  const main = (m.senders || []).find(r => r.a.id === 'main') || (m.senders || [])[0];
   return JSON.stringify({
     about: 'Label Desk shared address book: one file per computer, written by Label Desk on that computer. Other programs can read it; change addresses in Label Desk.',
-    format: 'label-desk-address-book', version: 1, saved: new Date().toISOString(), savedBy: absDevice(), fields: AB_FIELDS,
+    format: 'label-desk-address-book', version: 2, saved: new Date().toISOString(), savedBy: absDevice(), fields: AB_FIELDS,
     addresses: m.addresses.slice().sort((p, q) => abOrder(p.a, q.a)).map(r => { const o = { id: r.a.id }; for (const f of AB_FIELDS) o[f] = r.a[f] || ''; o.updated = new Date(r.t).toISOString(); return o; }),
     deleted: Object.entries(m.deleted).sort().map(([id, t]) => ({ id, deleted: new Date(t).toISOString() })),
-    sender: m.sender ? Object.assign(Object.fromEntries(AB_FIELDS.map(f => [f, m.sender.s[f] || ''])), { updated: new Date(m.sender.t).toISOString() }) : null
+    senders: (m.senders || []).slice().sort((p, q) => sndLabel(p.a).localeCompare(sndLabel(q.a))).map(sOut),
+    sendersDeleted: Object.entries(m.sdeleted || {}).sort().map(([id, t]) => ({ id, deleted: new Date(t).toISOString() })),
+    sender: main ? (o => { delete o.id; delete o.label; return o; })(sOut(main)) : null        // for Label Desk 1.1
   }, null, 1) + '\n';
 }
 // Bring this app's own copy in line with the merged book
 function absApplyLocal(m) {
-  if (m.sender && m.sender.t > (abSync.senderT || 0) && abHash(m.sender.s) !== abHash(sender)) {
-    sender = Object.assign({}, sender, m.sender.s); store.set('sender', sender); renderSenderForm(); refresh();
+  // sender profiles
+  const sNext = (m.senders || []).map(r => r.a);
+  const sChanged = JSON.stringify(senders.map(x => [x.id, sndHash(x)]).sort()) !== JSON.stringify(sNext.map(x => [x.id, sndHash(x)]).sort());
+  abSync.sstamps = {}; abSync.ssnap = {};
+  for (const r of m.senders || []) { abSync.sstamps[r.a.id] = r.t; abSync.ssnap[r.a.id] = sndHash(r.a); }
+  abSync.sdeleted = Object.assign({}, m.sdeleted || {});
+  if (sChanged) {
+    const pos = new Map(senders.map((x, i) => [x.id, i]));
+    senders = sNext.map(x => Object.assign({}, x)).sort((p, q) => (pos.has(p.id) ? pos.get(p.id) : 1e9) - (pos.has(q.id) ? pos.get(q.id) : 1e9));
+    if (!senders.length) senders = [Object.assign(SND_BLANK(), { id: 'main', label: '' })];
+    sender = senders.find(x => x.id === senderId) || senders[0]; senderId = sender.id;
+    saveSenders(); renderSenderForm(); refresh();
   }
-  if (m.sender) abSync.senderT = Math.max(abSync.senderT || 0, m.sender.t);
+  // addresses
   const next = m.addresses.map(r => r.a), stamps = {}, snap = {};
   for (const r of m.addresses) { stamps[r.a.id] = r.t; snap[r.a.id] = abHash(r.a); }
   const changed = absCanon({ addresses: book.map(a => ({ a, t: abSync.stamps[a.id] || 1 })), deleted: {} }) !== absCanon({ addresses: m.addresses, deleted: {} });
   abSync.stamps = stamps; abSync.snap = snap; abSync.deleted = Object.assign({}, m.deleted);
-  if (!changed) return false;
+  if (!changed) return sChanged;
   const pos = new Map(book.map((a, i) => [a.id, i]));          // keep this device's order; new ones at the end
   book = next.sort((p, q) => (pos.has(p.id) ? pos.get(p.id) : 1e9) - (pos.has(q.id) ? pos.get(q.id) : 1e9));
   try { localStorage.setItem('labeldesk.addressBook', JSON.stringify(book)); } catch (e) { toast('Couldn’t keep the shared address book in this app: its storage is full.', 8000); }
@@ -1709,6 +1804,7 @@ async function absWebReady(ask) {
 }
 const absFs = {   // list() gives { name, text } per file, or { name, error } for one that can't be read right now
   async list() {
+    if (abSync.mode === 'm365') return m365.list();
     if (ABS_HOST) return ABS_HOST.list(abSync.folder);
     const out = [];
     for await (const [name, h] of absDir.entries()) {
@@ -1718,10 +1814,11 @@ const absFs = {   // list() gives { name, text } per file, or { name, error } fo
     return out;
   },
   async write(name, text) {
+    if (abSync.mode === 'm365') return m365.write(name, text);
     if (ABS_HOST) return ABS_HOST.write(abSync.folder, name, text);
     const h = await absDir.getFileHandle(name, { create: true }), w = await h.createWritable(); await w.write(text); await w.close();
   },
-  async remove(name) { if (ABS_HOST) return ABS_HOST.remove(abSync.folder, name); await absDir.removeEntry(name); }
+  async remove(name) { if (abSync.mode === 'm365') return m365.remove(name); if (ABS_HOST) return ABS_HOST.remove(abSync.folder, name); await absDir.removeEntry(name); }
 };
 // This computer's own file: dated the day it was first made, named after the computer, kept for good
 async function absMyFile() {
@@ -1730,14 +1827,15 @@ async function absMyFile() {
   try { if (ABS_HOST && ABS_HOST.deviceName) who = await ABS_HOST.deviceName(); } catch (e) { /* older app */ }
   who = String(who || '').replace(/\.local$/i, '').replace(/[^A-Za-z0-9 ._-]+/g, '-').replace(/^[-. ]+|[-. ]+$/g, '').slice(0, 40)
     || Math.random().toString(36).slice(2, 6);
-  const kind = ABS_HOST ? ({ darwin: 'Mac', win32: 'Windows', linux: 'Linux' }[ABS_HOST.platform] || 'Computer') : 'Web app';
+  const kind = ABS_HOST ? ({ darwin: 'Mac', win32: 'Windows', linux: 'Linux' }[ABS_HOST.platform] || 'Computer') : NATIVE && NATIVE.platform === 'android' ? 'Android' : 'Web app';
   abSync.myFile = dateStamp() + '_Label Desk Address Book - ' + kind + ' - ' + who + '.json';
   store.set('addressSync', abSync);
   return abSync.myFile;
 }
-function absSoon(ms = 600) { if (abSync.mode !== 'shared') return; clearTimeout(absTimer); absTimer = setTimeout(() => absSyncNow(), ms); }
+const absSharing = () => abSync.mode === 'shared' || abSync.mode === 'm365';
+function absSoon(ms = 600) { if (!absSharing()) return; clearTimeout(absTimer); absTimer = setTimeout(() => absSyncNow(), ms); }
 function absSyncNow(ask) {
-  if (abSync.mode !== 'shared' || !absAvailable()) return Promise.resolve();
+  if (!absSharing() || (abSync.mode === 'shared' && !absAvailable())) return Promise.resolve();
   if (absBusy) { absAgain = true; return absBusy; }
   clearTimeout(absTimer);
   absBusy = (async () => {
@@ -1745,7 +1843,8 @@ function absSyncNow(ask) {
       // changes that came straight across the network: into this app's copy at once, whatever the sync service is doing
       const lanParts = absLanParts.splice(0);
       if (lanParts.length) absApplyLocal(absMerge([absLocal(), ...lanParts]));
-      if (!ABS_HOST) { const r = await absWebReady(ask); if (r !== 'ok') { absState = { status: r }; return; } }
+      if (abSync.mode === 'm365') { if (!(await m365.access(false))) { absState = { status: 'signin' }; return; } }
+      else if (!ABS_HOST) { const r = await absWebReady(ask); if (r !== 'ok') { absState = { status: r }; return; } }
       const name = await absMyFile();
       const files = (await absFs.list()).filter(f => ABS_ANY.test(f.name));
       const parts = [absLocal()];
@@ -1779,28 +1878,36 @@ function absSyncNow(ask) {
   return absBusy;
 }
 function absFolderName() {
+  if (abSync.mode === 'm365') return abSync.m365 ? abSync.m365.label : 'Microsoft 365';
   if (ABS_HOST) { const parts = String(abSync.folder || '').split(/[\\/]+/).filter(Boolean); return parts.slice(-3).join(' › '); }
   return absDir ? absDir.name : (abSync.folderName || 'the chosen folder');
 }
 function renderShared() {
   const info = $('#abSharedInfo'); if (!info) return;
-  const on = abSync.mode === 'shared', can = absAvailable();
-  $('#abSharedChoose').textContent = on ? 'Change folder…' : 'Share through a folder…';
+  const on = absSharing(), can = absAvailable(), ms = abSync.mode === 'm365';
+  $('#abSharedChoose').textContent = abSync.mode === 'shared' ? 'Change folder…' : 'Share through a folder…';
   $('#abSharedChoose').hidden = !can;
-  $('#abSharedSync').hidden = !on || absState.status === 'ask';
+  $('#m365CfgHint').textContent = M365_APP.clientId
+    ? 'Label Desk signs in with its own registration. If your organisation only allows its own apps, ask your IT team to register one (a public client, set up as the Label Desk README describes under “Through Microsoft 365”) and enter its details here.'
+    : 'To share through Microsoft 365, register Label Desk once in your organisation’s Microsoft Entra (about 5 minutes; the Label Desk README describes it under “Through Microsoft 365”) and enter the application ID and directory here. “Use Microsoft 365” then appears above.';
+  $('#abM365').hidden = !m365.enabled(); $('#abM365').textContent = ms ? 'Change Microsoft 365 place…' : 'Use Microsoft 365 (SharePoint or OneDrive)…';
+  $('#abM365SignIn').hidden = !(ms && absState.status === 'signin');
+  $('#abM365Out').hidden = !(ms || m365.signedIn());
+  $('#abSharedSync').hidden = !on || absState.status === 'ask' || absState.status === 'signin';
   $('#abSharedStop').hidden = !on;
   $('#abSharedAllow').hidden = !(on && absState.status === 'ask');
   renderLan();
-  if (!can) { info.innerHTML = 'This app keeps its own address book. To bring in a shared one, use <b>Load from file…</b> below with a “Label Desk Address Book” file.'; return; }
-  if (!on) { info.innerHTML = 'Kept on this computer only. To have the same address book and sender details in Label Desk on all your computers, choose a folder that a sync service keeps in step on each of them (OneDrive, Google Drive, Dropbox, iCloud Drive or a network drive). This app keeps its own copy as well, so it still works offline.'; return; }
+  if (!can && !m365.enabled()) { info.innerHTML = 'This app keeps its own address book. To bring in a shared one, use <b>Load from file…</b> below with a “Label Desk Address Book” file.'; return; }
+  if (!on) { info.innerHTML = 'Kept on this device only. To have the same address book and sender profiles in Label Desk everywhere, ' + (can ? 'choose a folder that a sync service keeps in step on each computer (OneDrive, Google Drive, Dropbox, iCloud Drive or a network drive)' : '') + (can && m365.enabled() ? ', or ' : '') + (m365.enabled() ? 'keep it in Microsoft 365 (a SharePoint site or your OneDrive), which also works on phones and in the web app' : '') + '. This app keeps its own copy as well, so it still works offline.'; return; }
   const when = abSync.lastOk ? new Date(abSync.lastOk) : null;
   const whenTxt = when ? (dateStamp(when) === dateStamp() ? '' : dateStamp(when) + ' ') + when.toTimeString().slice(0, 5) : '';
-  let t = 'Shared through the folder <b>' + esc(absFolderName()) + '</b>. ';
+  let t = ms ? 'Kept in Microsoft 365: <b>' + esc(absFolderName()) + '</b>' + (m365.who() ? ' (' + esc(m365.who()) + ')' : '') + '. ' : 'Shared through the folder <b>' + esc(absFolderName()) + '</b>. ';
   if (absBusy) t += 'Syncing…';
-  else if (absState.status === 'ok') t += book.length + ' address' + (book.length === 1 ? '' : 'es') + ', in step' + (whenTxt ? ' (' + whenTxt + ')' : '') + (absState.others ? ' with ' + absState.others + ' other computer' + (absState.others === 1 ? '' : 's') : '') + '. Changes made here reach the others as soon as the sync service has carried them over.' +
+  else if (absState.status === 'ok') t += book.length + ' address' + (book.length === 1 ? '' : 'es') + ', in step' + (whenTxt ? ' (' + whenTxt + ')' : '') + (absState.others ? ' with ' + absState.others + ' other computer' + (absState.others === 1 ? '' : 's') : '') + (ms ? '. Changes reach the others within a few seconds.' : '. Changes made here reach the others as soon as the sync service has carried them over.') +
     (absState.bad && absState.bad.length ? ' Waiting for the sync service to finish ' + absState.bad.map(esc).join(', ') + '.' : '');
   else if (absState.status === 'ask') t += 'The browser needs your permission to use the folder again.';
   else if (absState.status === 'nofolder') t += 'Choose the folder again.';
+  else if (absState.status === 'signin') t += 'Sign in to Microsoft 365 again to keep in step. This app’s own copy is kept meanwhile.';
   else if (absState.status === 'error') t += '<span class="warn">Not synced: ' + esc(absState.error) + '</span> This app’s own copy is kept.' + (whenTxt ? ' Last in step ' + whenTxt + '.' : '');
   else t += 'Not synced yet.';
   info.innerHTML = t;
@@ -1819,17 +1926,190 @@ async function absChoose() {
   await absSyncNow(true);
   if (absState.status === 'ok') toast('Address book shared: ' + book.length + ' address' + (book.length === 1 ? '' : 'es') + ' in ' + absFolderName());
 }
+// ---- Microsoft 365: the same per-device files, kept in a SharePoint site's documents or your OneDrive through
+// Microsoft Graph, so phones and the web app can share too. Sign-in is Microsoft's own (with PKCE); the apps keep
+// the long-lived sign-in in the system's protected storage (desktop) or app-private storage (Android) and the page
+// only ever holds short-lived access. Nothing goes anywhere but Microsoft's sign-in and Graph services.
+const M365_APP = { clientId: '', tenant: 'organizations' };      // Label Desk's own registration (set when building)
+const M365_SCOPE = 'openid profile offline_access User.Read Files.ReadWrite.All Sites.Read.All';
+const M365_ANDROID_REDIRECT = 'io.github.neel28sarkar.labeldesk://auth';
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const m365 = {
+  base: 'https://graph.microsoft.com/v1.0', login: 'https://login.microsoftonline.com',
+  cache: new Map(),                                               // name -> { id, eTag, text } of files already downloaded
+  cfg() { const c = store.get('m365cfg', {}); return { clientId: c.clientId || M365_APP.clientId, tenant: c.tenant || M365_APP.tenant }; },
+  // (other Microsoft clouds, or a test service, set their own addresses; the page's content policy still decides what it may reach)
+  ends() { const c = store.get('m365cfg', {}); this.base = c.graph || 'https://graph.microsoft.com/v1.0'; this.login = c.login || 'https://login.microsoftonline.com'; },
+  enabled() { this.ends(); return !!this.cfg().clientId && typeof fetch === 'function' && !!(window.crypto && crypto.subtle); },
+  tok() { return store.get('m365tok', null); },
+  signedIn() { const t = this.tok(); return !!(t && (t.access || t.signedIn)); },
+  who() { const t = this.tok(); return t && t.account || ''; },
+  ready() { return !!(abSync.m365 && abSync.m365.folderId); },
+  kind() { return ABS_HOST && ABS_HOST.m365SignIn ? 'desktop' : NATIVE && NATIVE.m365 ? 'android' : 'web'; },
+  redirect() { return this.kind() === 'android' ? M365_ANDROID_REDIRECT : location.origin + location.pathname; },
+  // Start signing in (or just choose the place, when already signed in)
+  async start(again) {
+    if (!this.enabled()) { toast('Microsoft 365 isn’t set up in this copy of Label Desk.'); return; }
+    if (!again && this.signedIn() && await this.access(false)) return this.pick();
+    const v = b64url(crypto.getRandomValues(new Uint8Array(48))), state = b64url(crypto.getRandomValues(new Uint8Array(16)));
+    const ch = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))), c = this.cfg();
+    const q = new URLSearchParams({ client_id: c.clientId, response_type: 'code', scope: M365_SCOPE, code_challenge: ch, code_challenge_method: 'S256', state, prompt: 'select_account', response_mode: 'query' });
+    const url = this.login + '/' + encodeURIComponent(c.tenant) + '/oauth2/v2.0/authorize?' + q;
+    store.set('m365pending', { v, state, at: Date.now(), redirect: this.kind() === 'desktop' ? '' : this.redirect() });
+    if (this.kind() === 'desktop') {
+      toast('Finish signing in in your browser, then come back here.', 8000);
+      try { const r = await ABS_HOST.m365SignIn(url); await this.finish(r.query, r.redirectUri); }
+      catch (e) { toast('Not signed in: ' + (e.message || e)); }
+    } else if (this.kind() === 'android') NATIVE.m365.open(url + '&redirect_uri=' + encodeURIComponent(M365_ANDROID_REDIRECT));
+    else location.assign(url + '&redirect_uri=' + encodeURIComponent(this.redirect()));   // comes back to this page
+  },
+  // Back from Microsoft's sign-in page with a code: swap it for access
+  async finish(query, redirectUri) {
+    const p = new URLSearchParams(String(query || '').replace(/^[^?]*\?/, '')), pend = store.get('m365pending', null);
+    store.set('m365pending', null);
+    if (p.get('error')) throw new Error(p.get('error_description') || p.get('error'));
+    if (!pend || !p.get('code') || p.get('state') !== pend.state || Date.now() - pend.at > 15 * 60e3) throw new Error('the sign-in didn’t match; please try again');
+    const c = this.cfg(), body = new URLSearchParams({ client_id: c.clientId, grant_type: 'authorization_code', code: p.get('code'), redirect_uri: redirectUri || pend.redirect, code_verifier: pend.v, scope: M365_SCOPE });
+    this.keep(await this.tokenCall(body));
+    toast('Signed in to Microsoft 365 as ' + this.who());
+    return abSync.mode === 'm365' && this.ready() ? absSyncNow() : this.pick();
+  },
+  // The token endpoint: the apps call it themselves (and keep the long-lived part); the web app calls it directly
+  async tokenCall(body, refresh) {
+    const c = this.cfg(), k = this.kind();
+    if (k === 'desktop') return refresh ? ABS_HOST.m365Refresh(c.tenant, c.clientId, M365_SCOPE) : ABS_HOST.m365Token(c.tenant, String(body));
+    if (k === 'android') return refresh ? NATIVE.m365.refresh(c.tenant, c.clientId, M365_SCOPE) : NATIVE.m365.token(c.tenant, String(body));
+    const r = await fetch(this.login + '/' + encodeURIComponent(c.tenant) + '/oauth2/v2.0/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: String(body) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error_description || j.error || 'sign-in refused');
+    return j;
+  },
+  keep(j) {
+    let account = this.who();
+    try { const c = JSON.parse(decodeURIComponent(escape(atob(String(j.id_token || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); account = c.preferred_username || c.email || c.name || account; } catch (e) { /* no id token this time */ }
+    const old = this.tok() || {};
+    store.set('m365tok', { access: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1000, account, signedIn: true, rt: j.refresh_token || (this.kind() === 'web' ? old.rt : undefined) });
+  },
+  // A current access token, renewed when about to run out; null when a fresh sign-in is needed
+  async access(interactive) {
+    const t = this.tok(); if (!t) return null;
+    if (t.access && t.exp - 120e3 > Date.now()) return t.access;
+    try {
+      if (this.kind() === 'web') {
+        if (!t.rt) throw new Error('signed out');
+        const c = this.cfg(); this.keep(await this.tokenCall(new URLSearchParams({ client_id: c.clientId, grant_type: 'refresh_token', refresh_token: t.rt, scope: M365_SCOPE })));
+      } else this.keep(await this.tokenCall(null, true));
+      return this.tok().access;
+    } catch (e) { const x = this.tok(); if (x) { x.access = ''; store.set('m365tok', x); } if (interactive) this.start(true); return null; }
+  },
+  signOut() {
+    const k = this.kind();
+    if (k === 'desktop') ABS_HOST.m365SignOut().catch(() => {}); else if (k === 'android') NATIVE.m365.signOut();
+    store.set('m365tok', null); this.cache.clear();
+    if (abSync.mode === 'm365') { abSync.mode = 'local'; store.set('addressSync', abSync); }
+    absState = { status: '' }; renderShared(); toast('Signed out of Microsoft 365. The address book stays on this device.');
+  },
+  // Microsoft Graph
+  async g(path, opts = {}, raw) {
+    const t = await this.access(false); if (!t) { absState = { status: 'signin' }; throw new Error('sign in to Microsoft 365 again'); }
+    for (let i = 0; ; i++) {
+      const r = await fetch(/^https:/.test(path) ? path : this.base + path, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + t }, opts.headers || {}) }));
+      if ((r.status === 429 || r.status === 503) && i < 2) { await new Promise(ok => setTimeout(ok, Math.min(10, Number(r.headers.get('Retry-After')) || 2) * 1000)); continue; }
+      if (r.status === 401 && i < 1) { const x = this.tok(); if (x) { x.exp = 0; store.set('m365tok', x); } if (!(await this.access(false))) throw new Error('sign in to Microsoft 365 again'); continue; }
+      if (raw) return r;
+      if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error((j.error && j.error.message) || ('Microsoft 365 answered ' + r.status)); e.status = r.status; throw e; }
+      return r.status === 204 ? null : r.json();
+    }
+  },
+  drivePath() { const m = abSync.m365; return '/drives/' + encodeURIComponent(m.driveId) + '/items/' + encodeURIComponent(m.folderId); },
+  async children(sub) {
+    const out = []; let next = this.drivePath() + (sub ? ':/' + encodeURIComponent(sub) + ':' : '') + '/children?$top=500';
+    while (next) {
+      let j; try { j = await this.g(next); } catch (e) { if (e.status === 404 && sub) return out; throw e; }
+      out.push(...(j.value || []).filter(x => x.file)); next = j['@odata.nextLink'] || '';
+    }
+    return out;
+  },
+  async download(item) { const u = item['@microsoft.graph.downloadUrl']; const r = u ? await fetch(u) : await this.g('/drives/' + encodeURIComponent(abSync.m365.driveId) + '/items/' + encodeURIComponent(item.id) + '/content', {}, true); if (!r.ok) throw new Error('download ' + r.status); return r.text(); },
+  // The files of the shared book (downloaded only when they changed)
+  async list() {
+    const items = (await this.children()).filter(x => ABS_ANY.test(x.name)), out = [], seen = new Set();
+    for (const x of items) {
+      seen.add(x.name); const c = this.cache.get(x.name);
+      if (c && c.eTag === x.eTag) { out.push({ name: x.name, text: c.text }); continue; }
+      try { const text = await this.download(x); this.cache.set(x.name, { id: x.id, eTag: x.eTag, text }); out.push({ name: x.name, text }); }
+      catch (e) { out.push({ name: x.name, error: e.message }); }
+    }
+    for (const n of [...this.cache.keys()]) if (!seen.has(n)) this.cache.delete(n);
+    return out;
+  },
+  async put(path, text) { return this.g(this.drivePath() + ':/' + path + ':/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: text }); },
+  async write(name, text) { const x = await this.put(encodeURIComponent(name), text); this.cache.set(name, { id: x.id, eTag: x.eTag, text }); },
+  async remove(name) { const c = this.cache.get(name); if (c) { await this.g('/drives/' + encodeURIComponent(abSync.m365.driveId) + '/items/' + encodeURIComponent(c.id), { method: 'DELETE' }); this.cache.delete(name); } },
+  async backupList() { return (await this.children('Backups')).filter(x => BK_RE.test(x.name)).map(x => ({ name: x.name, item: x })); },
+  async backupRead(name) { const x = await this.g(this.drivePath() + ':/Backups/' + encodeURIComponent(name)); return this.download(x); },
+  async backupWrite(name, text) { await this.folder(abSync.m365.driveId, abSync.m365.folderId, 'Backups'); await this.put('Backups/' + encodeURIComponent(name), text); },
+  async backupRemove(name) { const x = await this.g(this.drivePath() + ':/Backups/' + encodeURIComponent(name)); await this.g('/drives/' + encodeURIComponent(abSync.m365.driveId) + '/items/' + encodeURIComponent(x.id), { method: 'DELETE' }); },
+  // A folder (made if it isn't there yet)
+  async folder(driveId, parentId, name) {
+    const d = '/drives/' + encodeURIComponent(driveId) + '/items/' + encodeURIComponent(parentId);
+    try { return (await this.g(d + ':/' + encodeURIComponent(name))).id; }
+    catch (e) {
+      if (e.status !== 404) throw e;
+      try { return (await this.g(d + '/children', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }) })).id; }
+      catch (x) { if (x.status === 409) return (await this.g(d + ':/' + encodeURIComponent(name))).id; throw x; }
+    }
+  },
+  // Choose where in Microsoft 365: your OneDrive, or a SharePoint site's documents (Label Desk › Address Book there)
+  pick() { const m = $('#m365Pick'); $('#m365Who').textContent = 'Signed in as ' + this.who() + '.'; $('#m365Sites').innerHTML = ''; $('#m365Q').value = ''; m.hidden = false; $('#m365Q').focus(); },
+  async use(driveId, place) {
+    try {
+      const root = (await this.g('/drives/' + encodeURIComponent(driveId) + '/root')).id;
+      const ld = await this.folder(driveId, root, 'Label Desk'), ab = await this.folder(driveId, ld, 'Address Book');
+      abSync.m365 = { driveId, folderId: ab, label: place + ' › Label Desk › Address Book' }; abSync.mode = 'm365'; this.cache.clear();
+      store.set('addressSync', abSync); absLanSet(false); $('#m365Pick').hidden = true; absState = { status: '' }; renderShared();
+      await absSyncNow(true); backupSoon(2000);
+      if (absState.status === 'ok') toast('Address book kept in ' + place + ': ' + book.length + ' address' + (book.length === 1 ? '' : 'es'));
+    } catch (e) { toast('Couldn’t use that place: ' + (e.message || e)); }
+  },
+  wire() {
+    this.ends();
+    $('#m365Mine').addEventListener('click', async () => { try { const d = await this.g('/me/drive'); this.use(d.id, 'OneDrive'); } catch (e) { toast('Couldn’t open your OneDrive: ' + e.message); } });
+    let qt = 0;
+    $('#m365Q').addEventListener('input', e => { clearTimeout(qt); const q = e.target.value.trim(); if (q.length < 2) { $('#m365Sites').innerHTML = ''; return; } qt = setTimeout(async () => {
+      try {
+        const j = await this.g('/sites?search=' + encodeURIComponent(q) + '&$top=20');
+        $('#m365Sites').innerHTML = (j.value || []).map(x => '<button class="btn small site" type="button" data-site="' + esc(x.id) + '" data-name="' + esc(x.displayName || x.name) + '">' + esc(x.displayName || x.name) + '<span class="hint"> ' + esc(String(x.webUrl || '').replace(/^https:\/\//, '')) + '</span></button>').join('') || '<p class="hint">No sites found.</p>';
+      } catch (err) { $('#m365Sites').innerHTML = '<p class="hint warn">' + esc(err.message) + '</p>'; }
+    }, 350); });
+    $('#m365Sites').addEventListener('click', async e => { const b = e.target.closest('[data-site]'); if (!b) return; try { const d = await this.g('/sites/' + encodeURIComponent(b.dataset.site) + '/drive'); this.use(d.id, 'SharePoint ' + b.dataset.name); } catch (err) { toast('Couldn’t open that site: ' + err.message); } });
+    $('#m365Cancel').addEventListener('click', () => { $('#m365Pick').hidden = true; });
+    // back from Microsoft's sign-in page
+    window.__ldAuthReturn = uri => this.finish(uri, M365_ANDROID_REDIRECT).catch(e => toast('Not signed in: ' + e.message));
+    const p = new URLSearchParams(location.search);
+    if ((p.get('code') || p.get('error')) && p.get('state') && store.get('m365pending', null)) {
+      const q = location.search; history.replaceState(null, '', location.pathname + location.hash);
+      this.finish(q, this.redirect()).catch(e => toast('Not signed in: ' + e.message, 8000));
+    }
+  }
+};
+
 async function wireShared() {
   $('#abSharedChoose').addEventListener('click', absChoose);
   $('#abSharedAllow').addEventListener('click', () => absSyncNow(true));
   $('#abSharedSync').addEventListener('click', () => { renderShared(); absSyncNow(true); });
+  $('#abM365').addEventListener('click', () => m365.start());
+  $('#abM365SignIn').addEventListener('click', () => m365.start(true));
+  $('#abM365Out').addEventListener('click', () => { if (!confirm('Sign out of Microsoft 365 on this device? The address book stays here; it stops keeping in step until you sign in again.')) return; m365.signOut(); });
+  $('#m365Cfg').addEventListener('change', () => { store.set('m365cfg', Object.assign(store.get('m365cfg', {}), { clientId: $('#m365Client').value.trim(), tenant: $('#m365Tenant').value.trim() })); renderShared(); });
+  $('#m365Client').value = (store.get('m365cfg', {}).clientId || ''); $('#m365Tenant').value = (store.get('m365cfg', {}).tenant || '');
+  m365.wire();
   $('#abSharedStop').addEventListener('click', () => {
     abSync.mode = 'local'; store.set('addressSync', abSync); absState = { status: '' }; renderShared();
-    absLanSet(false); toast('Sharing stopped. This app keeps its addresses; the shared files stay in the folder.', 6000);
+    absLanSet(false); toast('Sharing stopped. This app keeps its addresses; the shared files stay where they are.', 6000);
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) absSoon(200); });
   window.addEventListener('focus', () => absSoon(200));
-  setInterval(() => { if (!document.hidden) absSyncNow(); }, 15000);
+  let tick = 0; setInterval(() => { tick++; if (!document.hidden && (abSync.mode === 'm365' || tick % 3 === 0)) absSyncNow(); }, 5000);   // Microsoft 365: every 5 s; a folder: every 15 s
   if (ABS_HOST && ABS_HOST.onChange) ABS_HOST.onChange(() => absSoon(400));   // the desktop apps watch the folder
   if (ABS_HOST && ABS_HOST.onLanBook) ABS_HOST.onLanBook(text => { try { absLanParts.push(absParse(text)); absSoon(50); } catch (e) { /* not a book */ } });
   if (ABS_HOST && ABS_HOST.onLanPeers) ABS_HOST.onLanPeers(info => { absLan = info; absLanSent = ''; absSoon(100); renderShared(); });
@@ -1841,6 +2121,121 @@ async function wireShared() {
   setupMaybe();
 }
 
+
+
+// ---- Backups: the address book, sender profiles, templates and settings, every day something changes.
+// On this device (the last 14 days) and, when sharing, in a Backups folder in the shared place (30 days per device).
+const BK_KEEP_LOCAL = 14, BK_KEEP_SHARED = 30;
+const BK_KEYS = ['addressBook', 'senders', 'templates', 'settings', 'brand', 'addressOpts', 'data', 'draft'];
+const BK_RE = /^\d{4}-\d{2}-\d{2}_Label Desk Backup - [A-Za-z0-9 ._-]+\.json$/;
+let bkTimer = 0, bkLast = '';
+function backupMake() {
+  const data = {}; for (const k of BK_KEYS) data[k] = store.get(k, null);
+  return { format: 'label-desk-backup', version: 1, saved: new Date().toISOString(), savedBy: absDevice(), data };
+}
+function bkIdb(op, key, val) {
+  return new Promise((ok, bad) => {
+    const r = indexedDB.open('labeldesk-backups', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('b');
+    r.onerror = () => bad(r.error);
+    r.onsuccess = () => {
+      const db = r.result, tx = db.transaction('b', op === 'get' || op === 'keys' ? 'readonly' : 'readwrite'), st = tx.objectStore('b');
+      const q = op === 'get' ? st.get(key) : op === 'keys' ? st.getAllKeys() : op === 'del' ? st.delete(key) : st.put(val, key);
+      q.onsuccess = () => ok(q.result); q.onerror = () => bad(q.error); tx.oncomplete = () => db.close();
+    };
+  });
+}
+// The shared place's Backups folder (a folder on disk, a folder chosen in the browser, or Microsoft 365)
+const bkShared = {
+  on: () => abSync.mode === 'shared' && (ABS_HOST ? !!abSync.folder : !!absDir) || (abSync.mode === 'm365' && typeof m365 !== 'undefined' && m365.ready()),
+  async dir() { return absDir.getDirectoryHandle('Backups', { create: true }); },
+  async list() {
+    if (abSync.mode === 'm365') return m365.backupList();
+    if (ABS_HOST) return ABS_HOST.backupList(abSync.folder);
+    const out = []; for await (const [name, h] of (await this.dir()).entries()) if (h.kind === 'file' && BK_RE.test(name)) out.push({ name }); return out;
+  },
+  async read(name) {
+    if (abSync.mode === 'm365') return m365.backupRead(name);
+    if (ABS_HOST) return ABS_HOST.backupRead(abSync.folder, name);
+    return (await (await (await this.dir()).getFileHandle(name)).getFile()).text();
+  },
+  async write(name, text) {
+    if (abSync.mode === 'm365') return m365.backupWrite(name, text);
+    if (ABS_HOST) return ABS_HOST.backupWrite(abSync.folder, name, text);
+    const w = await (await (await this.dir()).getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close();
+  },
+  async remove(name) {
+    if (abSync.mode === 'm365') return m365.backupRemove(name);
+    if (ABS_HOST) return ABS_HOST.backupRemove(abSync.folder, name);
+    await (await this.dir()).removeEntry(name);
+  }
+};
+function backupSoon(ms = 15000) { clearTimeout(bkTimer); bkTimer = setTimeout(() => backupNow().catch(() => {}), ms); }
+async function backupNow() {
+  const b = backupMake(); if (!(b.data.addressBook || []).length && !(b.data.templates || []).length && !senders.some(abHas)) return false;
+  const body = JSON.stringify(b.data); if (body === bkLast) return false;
+  const day = dateStamp(), text = JSON.stringify(b, null, 1) + '\n';
+  try {
+    await bkIdb('put', day, text);
+    const keys = ((await bkIdb('keys')) || []).sort();
+    for (const k of keys.slice(0, Math.max(0, keys.length - BK_KEEP_LOCAL))) await bkIdb('del', k);
+  } catch (e) { /* no room on this device: the shared copy still counts */ }
+  if (bkShared.on()) {
+    try {
+      const mine = (await absMyFile()).replace(/^\d{4}-\d{2}-\d{2}_Label Desk Address Book - /, '');
+      await bkShared.write(day + '_Label Desk Backup - ' + mine, text);
+      const own = (await bkShared.list()).map(f => f.name).filter(n => n.endsWith(' - ' + mine)).sort();
+      for (const n of own.slice(0, Math.max(0, own.length - BK_KEEP_SHARED))) await bkShared.remove(n).catch(() => {});
+    } catch (e) { /* next time */ }
+  }
+  bkLast = body; renderBackups(); return true;
+}
+async function renderBackups() {
+  const sel = $('#bkList'); if (!sel) return;
+  const opts = [];
+  try { for (const k of ((await bkIdb('keys')) || []).sort().reverse()) opts.push(['local:' + k, k + ' · on this device']); } catch (e) { /* none */ }
+  if (bkShared.on()) { try { for (const f of (await bkShared.list()).map(f => f.name).sort().reverse()) opts.push(['shared:' + f, f.replace('_Label Desk Backup - ', ' · ').replace(/\.json$/, '') + ' (shared)']); } catch (e) { /* not reachable now */ } }
+  sel.innerHTML = opts.length ? opts.map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('') : '<option value="">No backups yet</option>';
+  $('#bkRestore').disabled = !opts.length;
+  $('#bkInfo').textContent = 'Made by themselves each day something changes: here (last ' + BK_KEEP_LOCAL + ' days)' + (bkShared.on() ? ' and in the shared place’s Backups folder (last ' + BK_KEEP_SHARED + ' days per computer), so a reinstalled computer can get everything back.' : '. Share the address book to keep backups off this device too, or back up to a file.');
+}
+// Restore: the backup's addresses and sender profiles come back as they were (anything added since stays);
+// its templates and settings replace the current ones.
+async function restoreBackup(text, from) {
+  let b; try { b = JSON.parse(String(text)); } catch (e) { toast('That isn’t a Label Desk backup.'); return false; }
+  if (!b || b.format !== 'label-desk-backup' || !b.data) { toast('That isn’t a Label Desk backup.'); return false; }
+  const d = b.data, A = Array.isArray(d.addressBook) ? d.addressBook : [], S = Array.isArray(d.senders) ? d.senders : [], T = Array.isArray(d.templates) ? d.templates : [];
+  const when = b.saved ? new Date(b.saved).toLocaleString() : 'an unknown date';
+  if (!confirm('Restore the backup from ' + when + (from ? ' (' + from + ')' : '') + '?\n\n' + A.length + ' addresses, ' + S.length + ' sender profile' + (S.length === 1 ? '' : 's') + ', ' + T.length + ' template' + (T.length === 1 ? '' : 's') + '.\n\nAddresses and sender profiles come back as they were then; ones added since are kept. Templates and settings are replaced. A backup of how things are now is made first.')) return false;
+  await backupNow().catch(() => {});
+  const byId = new Map(book.map((a, i) => [a.id, i]));
+  for (const x of A) { if (!x || !x.id) continue; const c = abClean(x); if (byId.has(c.id)) book[byId.get(c.id)] = c; else { byId.set(c.id, book.length); book.push(c); } }
+  saveBook();
+  for (const x of S) { if (!x || !x.id) continue; const c = sndClean(x), i = senders.findIndex(y => y.id === c.id); if (i >= 0) senders[i] = c; else senders.push(c); }
+  sender = senders.find(x => x.id === senderId) || senders[0]; saveSenders(); senderTouched();
+  for (const k of ['templates', 'settings', 'brand', 'addressOpts', 'data', 'draft']) if (d[k] !== undefined && d[k] !== null) store.set(k, d[k]);
+  await absSyncNow().catch(() => {});
+  toast('Restored. Reopening…'); setTimeout(() => location.reload(), 900);
+  return true;
+}
+function wireBackups() {
+  $('#bkNow').addEventListener('click', async () => {
+    const b = backupMake(); bkLast = '';
+    saveFile(new TextEncoder().encode(JSON.stringify(b, null, 1) + '\n'), 'Label Desk backup.json', 'application/json');
+    backupNow().catch(() => {});
+  });
+  $('#bkFileBtn').addEventListener('click', () => $('#bkFile').click());
+  $('#bkFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) restoreBackup(await f.text(), f.name); });
+  $('#bkRestore').addEventListener('click', async () => {
+    const v = $('#bkList').value; if (!v) return;
+    try {
+      const [where, name] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
+      const text = where === 'local' ? await bkIdb('get', name) : await bkShared.read(name);
+      restoreBackup(text, where === 'local' ? 'this device' : 'shared');
+    } catch (e) { toast('Couldn’t read that backup: ' + (e.message || e)); }
+  });
+  renderBackups(); backupSoon(4000);
+}
 
 // ---- Straight across the network (desktop apps only; off until switched on, and only on networks you approve)
 function absLanSet(on) {
@@ -1880,9 +2275,15 @@ function setupMaybe() {
     $('#setupBack').hidden = n === 0; $('#setupNext').textContent = n === steps.length - 1 ? 'Start using Label Desk' : 'Continue';
     if (n === 2) $('#setupSender').innerHTML = fieldsHtml('su-', sender, 'Your name');
   };
-  $('#setupWhereShared').disabled = !canShare;
-  if (!canShare) $('#setupWhereNote').textContent = 'Sharing through a folder isn’t available in this app; you can bring in a shared address book later with Load from file.';
-  m.querySelectorAll('input[name="setupWhere"]').forEach(r => r.addEventListener('change', () => { where = r.value; $('#setupFolderRow').hidden = where !== 'shared'; }));
+  $('#setupWhereShared').disabled = !canShare; $('#setupM365Choice').hidden = !m365.enabled();
+  if (!canShare) { $('#setupWhereShared').closest('.choice').hidden = true; if (!m365.enabled()) $('#setupWhereNote').textContent = 'Sharing isn’t available in this app; you can bring in a shared address book later with Load from file.'; }
+  m.querySelectorAll('input[name="setupWhere"]').forEach(r => r.addEventListener('change', () => { where = r.value; $('#setupFolderRow').hidden = where !== 'shared'; $('#setupM365Row').hidden = where !== 'm365'; }));
+  $('#setupM365').addEventListener('click', async () => {
+    if (m365.kind() === 'web') store.set('setupDone', true);          // the web app leaves this page to sign in
+    await m365.start();
+  });
+  const m365Shown = () => { $('#setupM365Name').textContent = abSync.mode === 'm365' ? 'Kept in: ' + absFolderName() : ''; };
+  setInterval(m365Shown, 1000);
   $('#setupFolder').addEventListener('click', async () => {
     await absChoose();
     $('#setupFolderName').textContent = abSync.mode === 'shared' ? 'Sharing through: ' + absFolderName() : '';
@@ -1891,11 +2292,12 @@ function setupMaybe() {
   $('#setupSkip').addEventListener('click', () => { store.set('setupDone', true); m.hidden = true; });
   $('#setupNext').addEventListener('click', () => {
     if (step === 1 && where === 'shared' && abSync.mode !== 'shared') { toast('Choose the folder first, or pick “On this computer only”.'); return; }
+    if (step === 1 && where === 'm365' && abSync.mode !== 'm365') { toast('Sign in and choose the place first, or pick “On this computer only”.'); return; }
     if (step === 2) {
       const n = Object.assign({}, sender);
       for (const k of AB_FIELDS) { const el = $('#su-' + k); if (el) n[k] = el.value.trim(); }
       n.gstin = (n.gstin || '').toUpperCase();
-      if (abHash(n) !== abHash(sender)) { sender = n; store.set('sender', sender); senderTouched(); renderSenderForm(); refresh(); }
+      if (abHash(n) !== abHash(sender)) { setSenderFields(n); renderSenderForm(); refresh(); }
     }
     if (step === steps.length - 1) { store.set('setupDone', true); m.hidden = true; toast('All set. Connect your printer when you’re ready.'); return; }
     show(step + 1);
@@ -2637,6 +3039,9 @@ function tallyDone() {
 }
 function abHideForm() { $('#abForm').hidden = true; $('#abForm').innerHTML = ''; }
 function renderSenderForm() {
+  const opts = senders.map(x => '<option value="' + esc(x.id) + '"' + (x.id === sender.id ? ' selected' : '') + '>' + esc(sndLabel(x)) + '</option>').join('');
+  $('#sndProfile').innerHTML = opts; $('#sndLabel').value = sender.label || ''; $('#sndDel').hidden = senders.length < 2;
+  if ($('#abSenderPick')) $('#abSenderPick').innerHTML = opts;
   $('#sndForm').innerHTML = fieldsHtml('snd-', sender, 'Name', new Set(abOpts.fromPrint));
   $('#sndForm').querySelectorAll('[data-pf]').forEach(c => c.addEventListener('change', () => {
     abOpts.fromPrint = AB_FIELDS.filter(k => $('#sndForm [data-pf="' + k + '"]').checked); saveAbOpts();
@@ -2648,6 +3053,7 @@ const fieldName = k => k === 'name' ? 'Name' : AB_LABELS[k];
 function updateSenderInfo() {
   const on = !!abOpts.useSender, s = abSenderPrinted(), has = abHas(s), shown = AB_FIELDS.filter(k => String(s[k] || '').trim());
   $('#abUseSender').checked = on; $('#sndUse').checked = on; $('#sndBox').hidden = !on; $('#sndOff').hidden = on; $('#abShareBox').hidden = !on;
+  $('#abSenderPickBox').hidden = !on || senders.length < 2; $('#abSenderPick').value = sender.id;
   $('#sndInfo').textContent = has ? 'Prints: ' + shown.map(fieldName).join(', ') + '.' : abHas(sender) ? 'Nothing is ticked to print.' : 'Fill in your details, then press Save details.';
   $('#abSenderInfo').innerHTML = !on ? 'The receiver gets the whole label. <button id="abEditSender" class="linkbtn" type="button">Choose your From details in Settings</button>'
     : has ? 'From: <b>' + esc(abTitle(s)) + '</b>' + (s.city ? ', ' + esc(s.city) : '') + ' · ' + shown.length + ' detail' + (shown.length === 1 ? '' : 's') + ' · <button id="abEditSender" class="linkbtn" type="button">choose in Settings</button>'
@@ -2757,10 +3163,23 @@ function wireAddressBook() {
   });
   $('#sndSave').addEventListener('click', () => {
     const rec = {}; for (const k of AB_FIELDS) rec[k] = $('#snd-' + k).value;
-    const n = abClean(rec); delete n.id;
-    sender = n; store.set('sender', sender); senderTouched(); renderSenderForm(); refresh(); toast(abHas(sender) ? 'Your details are saved' : 'Your details are cleared');
+    setSenderFields(rec, $('#sndLabel').value); renderSenderForm(); refresh(); toast(abHas(sender) ? 'Saved: ' + sndLabel(sender) : 'Your details are cleared');
   });
-  renderSenderForm(); renderAddressBook(); bindBrand(); wireShared();
+  const pick = id => useSenderProfile(id);
+  $('#sndProfile').addEventListener('change', e => pick(e.target.value));
+  $('#abSenderPick').addEventListener('change', e => pick(e.target.value));
+  $('#sndNew').addEventListener('click', () => {
+    const x = Object.assign(SND_BLANK(), { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label: 'New profile' });
+    senders.push(x); sender = x; senderId = x.id; saveSenders(); senderTouched(); renderSenderForm(); refresh();
+    $('#sndLabel').focus(); $('#sndLabel').select();
+  });
+  $('#sndDel').addEventListener('click', () => {
+    if (senders.length < 2) return;
+    if (!confirm('Delete the sender profile “' + sndLabel(sender) + '”? It is removed on every computer sharing this address book.')) return;
+    const gone = sndLabel(sender); senders = senders.filter(x => x !== sender); sender = senders[0]; senderId = sender.id;
+    saveSenders(); senderTouched(); renderSenderForm(); refresh(); toast('Deleted: ' + gone);
+  });
+  renderSenderForm(); renderAddressBook(); bindBrand(); wireShared(); wireBackups();
 }
 let brand = Object.assign({ name: '', logo: '' }, store.get('brand', {}));
 const appName = () => (brand.name ? brand.name + ' ' : '') + 'Label Desk';
@@ -2777,7 +3196,7 @@ function bindBrand() {
   $('#brName').value = brand.name;
   $('#brName').addEventListener('change', e => {
     brand.name = e.target.value.replace(/\s+/g, ' ').trim().slice(0, 60); e.target.value = brand.name; store.set('brand', brand); applyBrand();
-    if (brand.name && !sender.company) { sender = Object.assign({}, sender, { company: brand.name }); store.set('sender', sender); senderTouched(); renderSenderForm(); }
+    if (brand.name && !sender.company) { setSenderFields(Object.assign({}, sender, { company: brand.name })); renderSenderForm(); }
   });
   $('#brLogoPick').addEventListener('click', () => $('#brLogoFile').click());
   $('#brLogoFile').addEventListener('change', async e => {
@@ -3594,6 +4013,6 @@ selectTab('file');
 // Installed apps: the table of browsers at the bottom doesn't apply; keep the getting-started steps.
 if (NATIVE) { const tw = $('.help .tablewrap'); if (tw) tw.hidden = true; $('#helpTitle').textContent = 'Getting started'; }
 setupInstall(); takeSharedFile(); setupAutoConnect();
-window.__labelDesk = { S, abCount, printDensity, darkCheckTemplate, appName, get abOpts() { return abOpts; }, encodeLabel, compactTsplParts, toMono, pack, tsplHeader, renderTemplate, composeFilePage, renderAddress, importAddressFile, templateXlsx, tallyAddress, tallyBlock, tallyFromXml, tallyPdfPage, tallyMatch, get book() { return book; }, set book(b) { book = b; }, saveBook, absSyncNow, setSender(n) { sender = Object.assign({}, sender, n); store.set('sender', sender); senderTouched(); renderSenderForm(); }, get abSync() { return abSync; }, get absState() { return absState; }, get sender() { return sender; }, get tpl() { return tpl; }, get transport() { return transport; } };
+window.__labelDesk = { S, abCount, printDensity, darkCheckTemplate, appName, get abOpts() { return abOpts; }, encodeLabel, compactTsplParts, toMono, pack, tsplHeader, renderTemplate, composeFilePage, renderAddress, importAddressFile, templateXlsx, tallyAddress, tallyBlock, tallyFromXml, tallyPdfPage, tallyMatch, get book() { return book; }, set book(b) { book = b; }, saveBook, absSyncNow, setSender(n) { setSenderFields(Object.assign({}, sender, n), n.label); renderSenderForm(); }, get senders() { return senders; }, useSenderProfile, m365, backupNow, restoreBackup, bkIdb, get abSync() { return abSync; }, get absState() { return absState; }, get sender() { return sender; }, get tpl() { return tpl; }, get transport() { return transport; } };
 })();
 </script>

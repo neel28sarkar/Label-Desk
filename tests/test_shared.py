@@ -168,7 +168,7 @@ try:
         web.click("#tab-addr"); web.wait_for_timeout(200)
         before = web.text_content("#abSharedInfo")
         web.click("#abSharedChoose"); web.wait_for_timeout(800)
-        check("web app: starts unshared, then shares through a folder chosen in the browser", "Kept on this computer only" in before and names(web) == names(mac) and "Shared through the folder Address Book" in web.text_content("#abSharedInfo"),
+        check("web app: starts unshared, then shares through a folder chosen in the browser", "Kept on this device only" in before and names(web) == names(mac) and "Shared through the folder Address Book" in web.text_content("#abSharedInfo"),
               web.text_content("#abSharedInfo")[:120])
         wf = web.evaluate("async () => { const o = []; for await (const [n] of window.__opfs.entries()) o.push(n); return o.sort(); }")
         check("…writing its own file beside the Mac's", len(wf) == 2 and MACF in wf and any(" - Web app - " in x for x in wf), str(wf))

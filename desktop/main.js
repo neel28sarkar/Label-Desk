@@ -2,6 +2,7 @@
 // and adds what a browser can't: it remembers the printer and reconnects to it without asking, needs no
 // browser setting, has its own printer list, and opens PDFs with "Open with".
 'use strict';
+const http = require('http');
 const { app, BrowserWindow, protocol, net, ipcMain, shell, Menu, session, dialog } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
@@ -174,6 +175,7 @@ ipcMain.on('ld:log', (e, line) => mlog('page: ' + String(line).slice(0, 400)));
 // OneDrive, Google Drive, Dropbox, iCloud Drive or a network drive): only those files there, nothing else, and only
 // for the main window.
 const SHARED_FILE = /^[^\\/]*Label Desk Address Book[^\\/]*\.json$/i;
+const BACKUP_FILE = /^\d{4}-\d{2}-\d{2}_Label Desk Backup - [A-Za-z0-9 ._-]+\.json$/;   // in the Backups folder beside them
 const ABS_PROBE = 'Label Desk Address Book.json';
 function sharedPath(folder, name) {
   if (typeof folder !== 'string' || !path.isAbsolute(folder)) throw new Error('no shared folder chosen');
@@ -301,6 +303,79 @@ ipcMain.handle('shared:write', sharedWrap((folder, name, text) => {
   mlog('shared address book: saved ' + name);
 }));
 ipcMain.handle('shared:remove', sharedWrap((folder, name) => { fs.unlinkSync(sharedPath(folder, name)); mlog('shared address book: merged and removed ' + name); }));
+// ------------------------------------------------------------------ Microsoft 365 sign-in (for sharing through SharePoint/OneDrive)
+// Microsoft's sign-in page opens in the browser and comes back to a one-off address on this computer
+// (http://localhost:<port>). The long-lived sign-in (refresh token) is kept here, encrypted with the system's own
+// protected storage, and never given to the page; the page gets only short-lived access tokens.
+const { safeStorage } = require('electron');
+const LOGIN = process.env.LABEL_DESK_TEST === '1' && process.env.LABEL_DESK_TEST_LOGIN || 'https://login.microsoftonline.com';   // (a stand-in only in the test runs)
+const m365File = () => path.join(app.getPath('userData'), 'm365.bin');
+function m365Keep(rt) {
+  try {
+    if (!rt) { fs.rmSync(m365File(), { force: true }); return; }
+    const data = safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(rt) : Buffer.from('plain:' + rt);
+    fs.writeFileSync(m365File(), data, { mode: 0o600 });
+  } catch (e) { mlog('microsoft 365: couldn’t keep the sign-in: ' + e.message); }
+}
+function m365Kept() {
+  try { const b = fs.readFileSync(m365File()); return b.subarray(0, 6).toString() === 'plain:' ? b.subarray(6).toString() : safeStorage.decryptString(b); } catch (e) { return ''; }
+}
+const tenantOk = t => typeof t === 'string' && /^[A-Za-z0-9.-]{1,100}$/.test(t);
+async function m365Post(tenant, body) {
+  if (!tenantOk(tenant)) throw new Error('bad directory name');
+  const r = await fetch(LOGIN + '/' + tenant + '/oauth2/v2.0/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: String(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { if (j.error === 'invalid_grant') m365Keep(''); throw new Error(j.error_description ? j.error_description.split('\r\n')[0] : (j.error || 'sign-in refused')); }
+  if (j.refresh_token) m365Keep(j.refresh_token);
+  delete j.refresh_token; return j;
+}
+ipcMain.handle('m365:signin', sharedWrap(authUrl => new Promise((resolve, reject) => {
+  if (typeof authUrl !== 'string' || !authUrl.startsWith(LOGIN + '/') || !/\/oauth2\/v2\.0\/authorize\?/.test(authUrl)) throw new Error('not a Microsoft sign-in address');
+  let done = false, redirect = '';
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://localhost');
+    if (u.pathname !== '/' || !(u.searchParams.get('code') || u.searchParams.get('error'))) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end('<!doctype html><meta charset="utf-8"><title>Label Desk</title><body style="font:16px system-ui;padding:40px">' + (u.searchParams.get('code') ? 'Signed in. You can close this tab and go back to Label Desk.' : 'Not signed in. You can close this tab.') + '</body>');
+    done = true; clearTimeout(timer); server.close();
+    if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); }
+    resolve({ query: u.search, redirectUri: redirect });
+  });
+  const timer = setTimeout(() => { if (!done) { server.close(); reject(new Error('the sign-in took too long')); } }, 10 * 60e3);
+  server.listen(0, '127.0.0.1', () => {
+    redirect = 'http://localhost:' + server.address().port;
+    shell.openExternal(authUrl + '&redirect_uri=' + encodeURIComponent(redirect));
+  });
+})));
+ipcMain.handle('m365:token', sharedWrap((tenant, body) => {
+  const b = new URLSearchParams(String(body));
+  if (b.get('grant_type') !== 'authorization_code') throw new Error('not allowed');
+  return m365Post(tenant, b);
+}));
+ipcMain.handle('m365:refresh', sharedWrap((tenant, clientId, scope) => {
+  const rt = m365Kept(); if (!rt) throw new Error('signed out');
+  return m365Post(tenant, new URLSearchParams({ client_id: String(clientId), grant_type: 'refresh_token', refresh_token: rt, scope: String(scope) }));
+}));
+ipcMain.handle('m365:signout', sharedWrap(() => { m365Keep(''); return true; }));
+
+// Backups: only "YYYY-MM-DD_Label Desk Backup - ….json" files, only in the Backups folder inside the chosen folder
+function backupPath(folder, name) {
+  sharedPath(folder, ABS_PROBE);
+  if (name !== undefined && (typeof name !== 'string' || !BACKUP_FILE.test(name))) throw new Error('not a backup file: ' + name);
+  return name === undefined ? path.join(folder, 'Backups') : path.join(folder, 'Backups', name);
+}
+ipcMain.handle('backup:list', sharedWrap(folder => {
+  const d = backupPath(folder); if (!fs.existsSync(d)) return [];
+  return fs.readdirSync(d).filter(n => BACKUP_FILE.test(n)).map(name => { let size = 0; try { size = fs.statSync(path.join(d, name)).size; } catch (e) { /* busy */ } return { name, size }; });
+}));
+ipcMain.handle('backup:read', sharedWrap((folder, name) => fs.readFileSync(backupPath(folder, name), 'utf8')));
+ipcMain.handle('backup:write', sharedWrap((folder, name, text) => {
+  if (String(text).length > 50 * 1024 * 1024) throw new Error('backup too large');
+  const file = backupPath(folder, name); fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = file + '.saving'; fs.writeFileSync(tmp, String(text), 'utf8');
+  try { fs.renameSync(tmp, file); } catch (e) { try { fs.unlinkSync(tmp); } catch (x) { /* gone */ } fs.writeFileSync(file, String(text), 'utf8'); }
+}));
+ipcMain.handle('backup:remove', sharedWrap((folder, name) => { fs.unlinkSync(backupPath(folder, name)); }));
 
 // ------------------------------------------------------------------ window
 function createWindow() {

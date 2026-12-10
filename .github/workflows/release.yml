@@ -28,6 +28,9 @@ jobs:
         with: { name: mac, path: out/*, if-no-files-found: error }
   windows:
     runs-on: windows-2022
+    permissions:
+      contents: read
+      actions: read     # lets SignPath fetch the unsigned installer from this run
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -42,6 +45,35 @@ jobs:
           cd desktop && npm ci --ignore-scripts && python stage.py
           npx electron-builder --win --publish never
           mkdir -p ../out && cp dist/Label-Desk-Setup-*.exe ../out/
+      # Signing through SignPath Foundation (see CODE_SIGNING_POLICY.md). It runs only once the repository has the
+      # SIGNPATH_ORGANIZATION_ID variable and SIGNPATH_API_TOKEN secret; each request waits up to an hour for approval.
+      - id: unsigned
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: actions/upload-artifact@v4
+        with: { name: windows-unsigned, path: out/*.exe, if-no-files-found: error }
+      - name: Sign the installer (SignPath Foundation)
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'Label-Desk' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+      - name: Use the signed installer, after checking its signature
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: pwsh
+        run: |
+          Get-ChildItem signed -Filter *.exe | ForEach-Object {
+            $s = Get-AuthenticodeSignature $_.FullName
+            Write-Host "$($_.Name): $($s.Status) - $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne 'Valid') { throw "The signed installer's signature isn't valid" }
+          }
+          Remove-Item out/*.exe
+          Copy-Item signed/*.exe out/
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: out/*, if-no-files-found: error }
   linux:
@@ -85,9 +117,11 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
-        with: { path: files, merge-multiple: true }
+        with: { path: built }
       - name: Checksums
-        run: cd files && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+        run: |
+          mkdir files && for a in mac windows linux android; do [ -d "built/$a" ] && cp built/$a/* files/ || true; done
+          cd files && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -97,7 +131,8 @@ jobs:
           {
             echo "Built by GitHub Actions from the source tagged $TAG."
             echo
-            echo "The installers aren't signed with paid Apple or Microsoft certificates, so your computer warns you the first time: see **Download and install** in the README for how to continue."
+            echo "The Mac, Linux and Android files aren't signed with paid certificates, so your computer may warn you the first time: see **Download and install** in the README for how to continue."
+            echo "Windows: free code signing provided by SignPath.io, certificate by SignPath Foundation (once the project is approved; see CODE_SIGNING_POLICY.md)."
             echo
             echo "SHA-256 checksums:"
             echo '```'

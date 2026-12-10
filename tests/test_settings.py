@@ -124,7 +124,7 @@ try:
         check("no detail is compulsory for the sender", pg.locator("#sndForm .field > span i").count() == 0)
         for k, v in {"address": "14, Lake View Road\nBallygunge", "city": "Kolkata", "state": "West Bengal", "pin": "700019", "gstin": "19abcde1234f1z5", "phone": "90000 00000", "name": "Asha"}.items(): pg.fill("#snd-" + k, v)
         pg.click("#sndSave"); pg.wait_for_timeout(200)
-        check("details saved without asking for anything else", "saved" in pg.text_content("#toast") and pg.evaluate(f"{L}.sender.gstin") == "19ABCDE1234F1Z5", pg.text_content("#toast"))
+        check("details saved without asking for anything else", "Saved" in pg.text_content("#toast") and pg.evaluate(f"{L}.sender.gstin") == "19ABCDE1234F1Z5", pg.text_content("#toast"))
         for k in ["name", "address", "pin", "phone"]: pg.uncheck(f"#sndForm [data-pf='{k}']")
         info = pg.text_content("#sndInfo")
         check("skip Name, Address, Pincode and Phone: says what will print", info == "Prints: Company name, City / Town / District, State, Country, GSTIN.", info)

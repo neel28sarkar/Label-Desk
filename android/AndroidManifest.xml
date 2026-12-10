@@ -4,9 +4,10 @@
      without needing Location switched on. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.neel28sarkar.labeldesk"
-    android:versionCode="12"
-    android:versionName="1.1.0">
+    android:versionCode="13"
+    android:versionName="1.2.0">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
@@ -45,6 +46,12 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="io.github.neel28sarkar.labeldesk" android:host="auth" />
             </intent-filter>
         </activity>
     </application>

@@ -113,14 +113,14 @@ public class MainActivity extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { /* nothing to open it */ }
                 return true;
             }
-            @Override public void onPageFinished(WebView v, String url) { pageReady = true; flushFiles(); }
+            @Override public void onPageFinished(WebView v, String url) { pageReady = true; flushFiles(); flushAuth(); }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { return chooseFiles(cb, p); }
             @Override public boolean onConsoleMessage(ConsoleMessage m) { Log.d(TAG, m.message()); return true; }
         });
         web.loadUrl(START);
-        takeShared(getIntent());
+        if (!authReturn(getIntent())) takeShared(getIntent());
         askPermissions(new Runnable() { public void run() { preconnect(); } });
     }
     // Start connecting to the printer used last time straight away, while the page is still loading;
@@ -133,7 +133,7 @@ public class MainActivity extends Activity {
     }
     // Back leaves Label Desk running (and connected to the printer) instead of closing it.
     @Override public void onBackPressed() { moveTaskToBack(true); }
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); takeShared(i); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (!authReturn(i)) takeShared(i); }
     @Override protected void onPause() { super.onPause(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
     @Override protected void onDestroy() {
@@ -310,6 +310,44 @@ public class MainActivity extends Activity {
     void js(final String s) { main.post(new Runnable() { public void run() { web.evaluateJavascript(s, null); } }); }
     Fail failer(final int id) { return new Fail() { public void fail(String n, String m) { done(id, false, null, n, m); } }; }
     static String q(String s) { return JSONObject.quote(s == null ? "" : s); }
+
+    // ---- Microsoft 365 sign-in: Microsoft's page opens in the browser and comes back to this app
+    // (io.github.neel28sarkar.labeldesk://auth). The long-lived sign-in is kept in this app's private storage and
+    // never given to the page; the page gets only short-lived access tokens.
+    static final String LOGIN = "https://login.microsoftonline.com/";
+    String pendingAuth = null;
+    boolean authReturn(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        if (u == null || !"io.github.neel28sarkar.labeldesk".equals(u.getScheme()) || !"auth".equals(u.getHost())) return false;
+        pendingAuth = u.toString(); flushAuth(); return true;
+    }
+    void flushAuth() {
+        if (pendingAuth == null || !pageReady) return;
+        js("window.__ldAuthReturn && window.__ldAuthReturn(" + q(pendingAuth) + ")"); pendingAuth = null;
+    }
+    void tokenPost(final int id, final String tenant, final String body) {
+        new Thread(new Runnable() { public void run() {
+            try {
+                if (!tenant.matches("[A-Za-z0-9.-]{1,100}")) throw new IOException("bad directory name");
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(LOGIN + tenant + "/oauth2/v2.0/token").openConnection();
+                c.setRequestMethod("POST"); c.setDoOutput(true); c.setConnectTimeout(20000); c.setReadTimeout(30000);
+                c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                c.getOutputStream().write(body.getBytes("UTF-8"));
+                int code = c.getResponseCode();
+                InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+                ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
+                while (in != null && (n = in.read(buf)) > 0) b.write(buf, 0, n);
+                JSONObject j = new JSONObject(b.size() > 0 ? b.toString("UTF-8") : "{}");
+                if (code >= 400) {
+                    if ("invalid_grant".equals(j.optString("error"))) prefs.edit().remove("m365rt").apply();
+                    String m = j.optString("error_description", j.optString("error", "sign-in refused"));
+                    done(id, false, null, "NetworkError", m.split("\r\n")[0]); return;
+                }
+                if (j.has("refresh_token")) { prefs.edit().putString("m365rt", j.getString("refresh_token")).apply(); j.remove("refresh_token"); }
+                done(id, true, j.toString(), null, null);
+            } catch (Exception e) { done(id, false, null, "NetworkError", String.valueOf(e.getMessage())); }
+        } }).start();
+    }
 
     // ------------------------------------------------------------------ choosing the printer (first time only)
     void choose(final int id) {
@@ -538,6 +576,24 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ calls from the page (native-bridge.js)
     class Bridge {
+        @JavascriptInterface public void m365Open(String url) {
+            if (url == null || !url.startsWith(LOGIN) || !url.contains("/oauth2/v2.0/authorize?")) return;
+            final Uri u = Uri.parse(url);
+            main.post(new Runnable() { public void run() { try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { /* no browser */ } } });
+        }
+        @JavascriptInterface public void m365Token(int id, String tenant, String body) {
+            if (body == null || !body.contains("grant_type=authorization_code")) { done(id, false, null, "SecurityError", "not allowed"); return; }
+            tokenPost(id, tenant, body);
+        }
+        @JavascriptInterface public void m365Refresh(int id, String tenant, String clientId, String scope) {
+            String rt = prefs.getString("m365rt", null);
+            if (rt == null) { done(id, false, null, "NotAllowedError", "signed out"); return; }
+            try {
+                tokenPost(id, tenant, "client_id=" + java.net.URLEncoder.encode(clientId, "UTF-8") + "&grant_type=refresh_token&refresh_token="
+                    + java.net.URLEncoder.encode(rt, "UTF-8") + "&scope=" + java.net.URLEncoder.encode(scope, "UTF-8"));
+            } catch (Exception e) { done(id, false, null, "NetworkError", String.valueOf(e.getMessage())); }
+        }
+        @JavascriptInterface public void m365SignOut() { prefs.edit().remove("m365rt").apply(); }
         @JavascriptInterface public String remembered() {
             String mac = prefs.getString("mac", null);
             return mac == null ? "" : "{\"id\":" + q(mac) + ",\"name\":" + q(prefs.getString("name", "")) + "}";

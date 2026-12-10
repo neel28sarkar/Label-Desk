@@ -99,6 +99,13 @@
     log: host ? host.log : undefined,
     setPace: B.pace ? level => B.pace(level) : undefined,
     saveFile: B.saveFile ? (name, mime, bytes) => call('saveFile', name, mime, toB64(bytes)[0]) : undefined,
-    onOpenFiles: cb => { filesHandler = cb; if (host) host.onOpenFiles(cb); if (queuedFiles.length) cb(queuedFiles.splice(0)); }
+    onOpenFiles: cb => { filesHandler = cb; if (host) host.onOpenFiles(cb); if (queuedFiles.length) cb(queuedFiles.splice(0)); },
+    // Microsoft 365 sign-in carried out by the Android app (the desktop apps have their own, in labelDeskShared)
+    m365: !host && B.m365Token ? {
+      open: url => B.m365Open(url),
+      token: (tenant, body) => call('m365Token', tenant, body),
+      refresh: (tenant, clientId, scope) => call('m365Refresh', tenant, clientId, scope),
+      signOut: () => B.m365SignOut()
+    } : undefined
   };
 })();

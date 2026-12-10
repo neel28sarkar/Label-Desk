@@ -14,12 +14,13 @@ the release.
 
 **No servers, no accounts, no tracking.** Label Desk never contacts a server of its own and collects nothing. The
 only things that leave the app are the labels sent to your printer over Bluetooth, files you choose to save, and,
-only if you switch them on, the shared address book files in a folder you chose and the encrypted messages to your
-own computers described below.
+only if you switch them on, the shared address book files in a folder you chose, the encrypted messages to your
+own computers, and the address book files kept in your own Microsoft 365, all described below.
 
 **The page can't send data anywhere.** The web app and every app built from it carry a strict Content Security
 Policy: the page may load only its own files, run only its own scripts (checked by hash), and connect only to
-itself. Text in a PDF, an address or an imported file can't load outside code or send data off the device.
+itself and to Microsoft's sign-in and file services (`login.microsoftonline.com`, `graph.microsoft.com`,
+`*.sharepoint.com`), which it calls only after you sign in to Microsoft 365. Text in a PDF, an address or an imported file can't load outside code or send data off the device.
 
 **Desktop apps (Electron):**
 - The page runs sandboxed with context isolation; it can't touch files or the system directly.
@@ -39,14 +40,34 @@ itself. Text in a PDF, an address or an imported file can't load outside code or
   are refused; incoming data is size-limited.
 - Anyone who can read that shared folder has the key. Keep the folder private to you, and don't share the key file.
 
+**Microsoft 365 (optional, every version):**
+- Sign-in uses Microsoft's own page with OAuth 2.0 authorisation code and PKCE; Label Desk never sees your password.
+  The `state` value is checked on return.
+- It asks only for `User.Read Files.ReadWrite.All Sites.Read.All offline_access`, and reads and writes only its own
+  `Label Desk/Address Book` folder (and `Backups` inside it) in the OneDrive or SharePoint site you choose.
+- Desktop apps: Microsoft's page opens in your browser and returns to a one-off `http://localhost:<port>` address
+  that listens only on this computer, for one answer, for up to 10 minutes. The long-lived sign-in (refresh token) is
+  kept by the app, encrypted with the system's protected storage (Keychain, DPAPI, the Secret Service on Linux), and
+  never handed to the page; the page gets only short-lived access tokens. The app's token calls accept only
+  Microsoft's address and only the two kinds of request it needs.
+- Android: Microsoft's page opens in your browser and returns to the app's own `io.github.neel28sarkar.labeldesk://auth`
+  address; the long-lived sign-in is kept in the app's private storage, never handed to the page.
+- Web app: the long-lived sign-in is kept in that browser's storage for this site only. Use **Sign out** on shared
+  computers.
+
+**Backups** are the same plain JSON as the address book, plus templates and settings, kept in the app's storage
+(last 14) and beside the shared address book in `Backups` (last 30 per device). Restoring one asks first and backs up
+what's there before replacing anything.
+
 **Shared address book files** are plain JSON in the folder you choose. Their safety is your sync service's: anyone
 with access to that folder can read them. Label Desk merges what it finds there; it never runs it as code and shows
 it as plain text.
 
 ## What it doesn't do (yet)
 
-- **Installers aren't signed** with paid Apple or Microsoft certificates, so your computer warns you the first time
-  (the README says how to continue). To check a download, compare its SHA-256 checksum with the one in the release
+- **The Mac, Linux and Android files aren't signed** with paid certificates, so your computer warns you the first
+  time (the README says how to continue). The Windows installer is signed through SignPath Foundation once the
+  project is approved ([Code signing policy](CODE_SIGNING_POLICY.md)). To check a download, compare its SHA-256 checksum with the one in the release
   notes: `shasum -a 256 <file>` on a Mac, `Get-FileHash <file>` in Windows PowerShell. Releases are built by GitHub
   Actions from the tagged source, in public, and nowhere else.
 - **Data on your device isn't encrypted by Label Desk.** It's in the app's own storage, protected by your account on

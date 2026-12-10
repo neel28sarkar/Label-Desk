@@ -1,7 +1,7 @@
 {
   "name": "label-desk",
   "productName": "Label Desk",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Prints PDFs, shipping labels and address labels to Bluetooth label printers, straight from your computer.",
   "author": "Label Desk contributors",
   "license": "Apache-2.0",

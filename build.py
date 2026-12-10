@@ -71,13 +71,16 @@ reset = (":root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padd
          "body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}")
 page = (f"<style>{reset}</style>\n{head.strip()}\n{head_extra}\n</head>\n<body>\n{sep}{body.strip()}\n</body>\n</html>\n")
 # Content Security Policy: the page may load and run only its own files and its own inline scripts (by hash), and
-# may not connect anywhere but itself: nothing can be sent off the device, even by injected text.
+# may not connect anywhere but itself and, for the optional Microsoft 365 sharing, Microsoft's sign-in and Graph services.
 import base64, re
 hashes = sorted({"'sha256-" + base64.b64encode(hashlib.sha256(m.encode("utf-8")).digest()).decode() + "'"
                  for m in re.findall(r"<script>(.*?)</script>", page, re.S)})
 csp = "; ".join([
     "default-src 'self'", "script-src 'self' " + " ".join(hashes), "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self' data: blob:", "worker-src 'self' blob:",
+    "img-src 'self' data: blob:", "font-src 'self' data:",
+    # Microsoft 365 sharing (only used when switched on): Microsoft's sign-in, Microsoft Graph, SharePoint/OneDrive files
+    "connect-src 'self' data: blob: https://login.microsoftonline.com https://graph.microsoft.com https://*.sharepoint.com",
+    "worker-src 'self' blob:",
     "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-src 'none'", "manifest-src 'self'"])
 (OUT / "index.html").write_text(
     "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
