@@ -11,7 +11,7 @@ jobs:
   mac:
     runs-on: macos-14
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
@@ -32,7 +32,7 @@ jobs:
       contents: read
       actions: read     # lets SignPath fetch the unsigned installer from this run
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
@@ -79,7 +79,7 @@ jobs:
   linux:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
@@ -98,7 +98,7 @@ jobs:
       LABELDESK_KEYSTORE_B64: ${{ secrets.LABELDESK_KEYSTORE_B64 }}
       LABELDESK_KEYSTORE_PASSWORD: ${{ secrets.LABELDESK_KEYSTORE_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - name: Build the Android app (only when the signing key is set up)
         run: |
